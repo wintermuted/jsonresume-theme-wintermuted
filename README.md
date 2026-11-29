@@ -105,6 +105,19 @@ use the shared `wm-btn-pill`, `wm-btn-expand`, `wm-tag`, `wm-tag-accent`, and
 view visibility, and print overrides; component appearance comes from the library.
 Disclosure buttons keep `aria-expanded` synchronized with their visible details.
 
+### Shared tokens
+
+The pinned `@wintermuted/ui-theme` 0.21.3 package supplies `--wm-font-sans`
+for body typography and `--wm-radius-base` (8px) for lightbox media. Local
+color aliases already consume its text, background, surface, border, and link
+tokens, while retaining print-specific colors and standalone fallbacks.
+
+That package does not export spacing tokens. Resume spacing remains local,
+as do the 3px navigation corners, 6px gallery corners, Game of Life styling,
+and the dark navigation/gallery surface (`#1e1e1e`), which have no equivalent
+shared token. Do not substitute approximate scale values or upgrade the
+dependency solely to remove these local values.
+
 ## Publish
 
 ```bash
