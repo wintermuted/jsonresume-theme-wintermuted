@@ -83,9 +83,10 @@ If a preview server is already running on that port, the script reuses it and op
 **CI Build** also runs the actual `render()` output with embedded shared/local CSS
 in Chromium using Playwright **1.58.2**, inside
 `mcr.microsoft.com/playwright:v1.58.2-noble` on an `ubuntu-24.04` runner.
+The workflow also pins that image's observed SHA-256 digest and Node 20.20.2.
 The npm/browser image versions must stay synchronized. This is a pinned
-Playwright/Ubuntu platform, not a cross-platform screenshot promise; the image
-tag and hosted runner are not immutable image digests.
+Playwright/Ubuntu userspace, not a cross-platform screenshot promise; the hosted
+runner kernel/hardware and Actions implementations can still change.
 
 The bounded matrix is 1280 x 900 desktop and 390 x 844 mobile emulation, each
 with OS light/dark preference, at device scale 1, en-US and UTC. Fifteen committed
@@ -115,8 +116,21 @@ Game of Life, or animation timing. Decorative randomness is seeded without
 removing its DOM. Reduced motion is requested, and Playwright finishes CSS
 animations/transitions during screenshots; real scroll listeners and smooth
 navigation still execute. There are no broad element masks or visibility fixes.
+Full-page captures include the real fixed viewport-sized tile background:
+the change of background below the initial viewport is existing behavior.
+The print baseline also preserves existing dark shared accent tags rather than
+changing production CSS to make them white.
 
 ### Reviewing and changing baselines
+
+The initial fifteen baselines were observed and visually reviewed from
+[CI capture 46321519427](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46321519427)
+at renderer/test revision `29c1b8c4445602807f453815d9e17a410292bf69`:
+Ubuntu 24.04.3 LTS, Node 20.20.2, Chromium 145.0.7632.6. Its capture and
+subsequent strict comparison both passed (six cases, six matrix exclusions).
+The first proof-runner rejected the missing image correctly but then failed on
+its own wording check; that check was corrected to Playwright's observed error.
+The committed images must also pass an ordinary **no-capture** CI run.
 
 `npm run test:browser` defaults to **no updates**, locally and in CI. Missing
 baselines fail without being written; changed screenshots fail at zero differing

@@ -9,7 +9,7 @@ const probes = [
   { name: 'visual', project: 'desktop-light', grep: 'summary, disclosures', matcher: 'toHaveScreenshot' },
   { name: 'disclosure', project: 'desktop-light', grep: 'summary, disclosures', matcher: 'toHaveAttribute', text: 'aria-expanded' },
   { name: 'print', project: 'desktop-dark', grep: 'print from dark', matcher: 'toBeHidden', text: '.controls' },
-  { name: 'missing', project: 'desktop-light', grep: 'summary, disclosures', matcher: 'toHaveScreenshot', text: 'does not exist' },
+  { name: 'missing', project: 'desktop-light', grep: 'summary, disclosures', matcher: 'toHaveScreenshot', text: "A snapshot doesn't exist" },
 ];
 
 for (const probe of probes) {
