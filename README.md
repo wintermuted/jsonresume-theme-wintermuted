@@ -97,13 +97,37 @@ Workflows:
 - `partials/` section partials
 - `helpers/` helper functions
 - `style.css` theme-specific styles
-- Runtime CSS token inlining from `@wintermuted/ui-theme`
+- Runtime CSS embedding from `@wintermuted/ui-theme`
 
 Toolbar controls, detail disclosures, keyword/project tags, and section navigation
 use the shared `wm-btn-pill`, `wm-btn-expand`, `wm-tag`, `wm-tag-accent`, and
 `wm-side-nav` classes. The local stylesheet owns resume layout, nested navigation,
 view visibility, and print overrides; component appearance comes from the library.
 Disclosure buttons keep `aria-expanded` synchronized with their visible details.
+
+### Shared CSS embedding
+
+Static exports embed the pinned library's public `styles/tokens.css`,
+`styles/base.css`, `styles/components/button.css`, `styles/components/tag.css`,
+and `styles/components/side-nav.css`, in that order, followed by `style.css`.
+The base sheet retains element resets, selection, table, and inline-code styles;
+tokens retain both light and dark palettes. Unused component sheets are not embedded.
+Resume layout, print overrides, galleries, and interactions remain application-owned.
+
+Stylesheets resolve through Node's package exports, including installed local
+directory dependencies and npm links with their own dependencies installed.
+File URLs are decoded with Node's file URL utilities, including Windows drive
+letters, spaces, and percent-encoded filenames. No legacy package names or
+uninstalled sibling checkouts are searched.
+
+The embedder expands local relative imports written as quoted strings or
+`url(...)` (quoted or unquoted), including multiline directives and comments.
+Imports must precede rules. Repeated imports retain their cascade order.
+Missing required sheets, missing imports, and cycles throw contextual errors.
+Conditional imports (media, supports, or layer), CSS-escaped import targets,
+remote/protocol-relative URLs, and query/fragment targets fail explicitly:
+they are not stripped, fetched, or inlined with altered semantics.
+This does not change the template's existing external font and Mermaid resources.
 
 ## Publish
 
