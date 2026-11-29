@@ -27,14 +27,14 @@
       <span class="role-projects-label">Relevant Positions</span>
       <ul class="role-projects-list">
         {{#each positions}}
-        <li><a href="#{{ id }}" class="project-ref">{{ label }}</a></li>
+        <li class="wm-tag-accent"><a href="#{{ id }}" class="project-ref">{{ label }}</a></li>
         {{/each}}
       </ul>
     </div>
     {{/if}}
     {{/with}}
 
-    <button class="expand-toggle" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{projectMetaSummary this}}}</span></button>
+    <button class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{projectMetaSummary this}}}</span></button>
     <div class="detail-content">
       {{#if images.length}}
       <div class="project-gallery">
@@ -75,7 +75,7 @@
       {{#if keywords.length}}
       <ul class="keywords">
         {{#each keywords}}
-        <li>{{ this }}</li>
+        <li class="wm-tag">{{ this }}</li>
         {{/each}}
       </ul>
       {{/if}}
@@ -104,7 +104,7 @@
 
     {{#if description}}<p>{{ description }}</p>{{/if}}
 
-    <button class="expand-toggle" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{projectMetaSummary this}}}</span></button>
+    <button class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{projectMetaSummary this}}}</span></button>
     <div class="detail-content">
       {{#if images.length}}
       <div class="project-gallery">
@@ -145,7 +145,7 @@
       {{#if keywords.length}}
       <ul class="keywords">
         {{#each keywords}}
-        <li>{{ this }}</li>
+        <li class="wm-tag">{{ this }}</li>
         {{/each}}
       </ul>
       {{/if}}
