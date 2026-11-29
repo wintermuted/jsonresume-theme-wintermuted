@@ -2998,8 +2998,8 @@ html {
 }
 
 body {
-  font-family: "Inter", "Söhne", system-ui, -apple-system, "Segoe UI",
-    Helvetica, Arial, sans-serif;
+  font-family: var(--wm-font-sans, "Inter", "Söhne", system-ui, -apple-system,
+    "Segoe UI", Helvetica, Arial, sans-serif);
   color: var(--color-text);
   background: var(--color-bg);
   line-height: 1.6;
@@ -3901,7 +3901,7 @@ ul.role-projects-list li a.project-ref:hover {
 .lightbox-img {
   max-width: 90vw;
   max-height: 80vh;
-  border-radius: 8px;
+  border-radius: var(--wm-radius-base, 8px);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
   object-fit: contain;
 }
@@ -3909,7 +3909,7 @@ ul.role-projects-list li a.project-ref:hover {
 .lightbox-svg {
   max-width: 90vw;
   max-height: 80vh;
-  border-radius: 8px;
+  border-radius: var(--wm-radius-base, 8px);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
   background: var(--color-tag-bg, #f8f8f8);
   border: 1px solid var(--color-border, #e0e0e0);
