@@ -26,5 +26,8 @@ jobs:
       - name: Validate theme module loads
         run: node -e "import('./index.js')"
 
+      - name: Test shared component rendering and disclosure behavior
+        run: npm test
+
       - name: Validate package contents
         run: npm pack --dry-run

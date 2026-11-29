@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import test from 'node:test';
+import { render } from '../index.js';
+
+const resume = JSON.parse(fs.readFileSync(
+  new URL('../examples/resume.sample.json', import.meta.url), 'utf8'
+));
+resume.work[0].keywords = ['CSS'];
+resume.projects = [
+  {
+    name: 'Work project', entity: resume.work[0].name,
+    startDate: resume.work[0].startDate, keywords: ['Design'], highlights: ['Built a theme'],
+  },
+  {
+    name: 'Open source project', entity: 'Personal',
+    keywords: ['JavaScript'], highlights: ['Published a library'],
+  },
+];
+resume.education = [{ institution: 'Sample University', courses: ['Design'] }];
+resume.languages = [{ language: 'English', fluency: 'Native' }];
+resume.interests = [{ name: 'Art', keywords: ['Photography'] }];
+resume.volunteer = [{ organization: 'Community', highlights: ['Mentored students'] }];
+
+test('rendered controls and tags consume embedded shared component CSS', () => {
+  const html = render(resume);
+  for (const control of ['print-btn', 'view-toggle', 'nav-pos-toggle', 'layout-mode-toggle', 'theme-toggle']) {
+    assert.match(html, new RegExp(`<button class="wm-btn-pill ${control}"`));
+  }
+  const keywordLists = [...html.matchAll(/<ul class="keywords">([\s\S]*?)<\/ul>/g)];
+  assert.ok(keywordLists.length >= 6);
+  for (const [, list] of keywordLists) {
+    const items = [...list.matchAll(/<li\b([^>]*)>/g)];
+    assert.ok(items.length > 0);
+    for (const [, attributes] of items) {
+      assert.match(attributes, /class="wm-tag"/);
+    }
+  }
+  const projectLists = [...html.matchAll(/<ul class="role-projects-list">([\s\S]*?)<\/ul>/g)];
+  assert.ok(projectLists.length > 0);
+  for (const [, list] of projectLists) {
+    for (const [, attributes] of list.matchAll(/<li\b([^>]*)>/g)) {
+      assert.match(attributes, /class="wm-tag-accent"/);
+    }
+  }
+  assert.match(html, /English <em>\(Native\)<\/em>/);
+  for (const [, list] of html.matchAll(/<ul class="highlights">([\s\S]*?)<\/ul>/g)) {
+    assert.doesNotMatch(list, /class="wm-tag"/);
+  }
+  assert.match(html, /class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false"/);
+  for (const selector of ['.wm-btn-pill', '.wm-btn-expand', '.wm-tag', '.wm-tag-accent', '.wm-side-nav']) {
+    assert.ok(html.includes(`${selector} {`), `Missing embedded CSS for ${selector}`);
+  }
+});
+
+test('disclosure state and shared chevron reset together when changing views', () => {
+  const html = render(resume);
+  const script = html.slice(
+    html.indexOf('/* --- Detailed / Summary view --- */'),
+    html.indexOf('/* --- Nav Position Toggle --- */')
+  );
+  function element() {
+    const classes = new Set();
+    const attributes = new Map();
+    return {
+      firstChild: { textContent: 'Show details' },
+      classList: {
+        contains: name => classes.has(name),
+        remove: name => classes.delete(name),
+        toggle(name, force = !classes.has(name)) {
+          if (force) classes.add(name);
+          else classes.delete(name);
+          return force;
+        },
+      },
+      setAttribute: (name, value) => attributes.set(name, value),
+      getAttribute: name => attributes.get(name),
+      addEventListener(_name, callback) { this.click = callback; },
+    };
+  }
+  const root = element();
+  const view = element();
+  const button = element();
+  const content = element();
+  button.nextElementSibling = content;
+  button.setAttribute('aria-expanded', 'false');
+  const document = {
+    querySelector: () => view,
+    querySelectorAll(selector) {
+      if (selector === '.expand-toggle') return [button];
+      if (selector === '.expand-toggle.expanded') return button.classList.contains('expanded') ? [button] : [];
+      if (selector === '.detail-content.expanded') return content.classList.contains('expanded') ? [content] : [];
+      throw new Error(`Unexpected selector: ${selector}`);
+    },
+  };
+  const storage = new Map();
+  vm.runInNewContext(script, {
+    html: root, document, window: {},
+    localStorage: {
+      getItem: key => storage.get(key),
+      setItem: (key, value) => storage.set(key, value),
+    },
+  });
+  assert.equal(root.getAttribute('data-view'), 'summary');
+  button.click();
+  assert.equal(button.getAttribute('aria-expanded'), 'true');
+  assert.equal(content.classList.contains('expanded'), true);
+  assert.equal(button.firstChild.textContent, 'Hide details');
+  button.click();
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.equal(content.classList.contains('expanded'), false);
+  button.click();
+  view.click();
+  assert.equal(root.getAttribute('data-view'), 'detailed');
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+  assert.equal(button.classList.contains('expanded'), false);
+  assert.equal(content.classList.contains('expanded'), false);
+  assert.equal(button.firstChild.textContent, 'Show details');
+  view.click();
+  assert.equal(root.getAttribute('data-view'), 'summary');
+  assert.equal(button.getAttribute('aria-expanded'), 'false');
+});

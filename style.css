@@ -16,10 +16,6 @@
   /* CV-specific tokens */
   --color-project-ref-underline: #b0b0b0;
   --color-tag-bg: var(--wm-color-surface-muted, #f7f7f7);
-  --color-tag-border: #ececec;
-  --color-role-project-bg: var(--wm-color-accent-soft, #f0f4ff);
-  --color-role-project-border: var(--wm-color-accent-border, #d8e0f0);
-  --color-role-project-text: var(--wm-color-accent, #2a4a8a);
   --color-toggle-bg: #f0f0f0;
   --color-toggle-hover: #e0e0e0;
   --tile-bg: var(--wm-color-surface-strong, #efefef);
@@ -47,10 +43,6 @@
   /* CV-specific tokens */
   --color-project-ref-underline: #555;
   --color-tag-bg: #1e1e1e;
-  --color-tag-border: #333;
-  --color-role-project-bg: var(--wm-color-accent-soft, #1a2240);
-  --color-role-project-border: var(--wm-color-accent-border, #2a3560);
-  --color-role-project-text: var(--wm-color-accent, #7aa0e8);
   --color-toggle-bg: #2a2a2a;
   --color-toggle-hover: var(--wm-color-border-strong, #3a3a3a);
   --tile-bg: var(--wm-color-surface-solid, #1c1c1c);
@@ -473,17 +465,6 @@ ul.keywords {
   margin: 0.4rem 0 0;
 }
 
-ul.keywords li {
-  font-size: 0.75rem;
-  padding: 0.2rem 0.6rem;
-  background: var(--color-tag-bg);
-  border: 1px solid var(--color-tag-border);
-  border-radius: 100px;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-  font-weight: 400;
-}
-
 /* --- Role Project Listing --- */
 .role-projects {
   margin: 0.6rem 0 0.25rem;
@@ -511,18 +492,9 @@ ul.role-projects-list {
   margin: 0;
 }
 
-ul.role-projects-list li {
-  font-size: 0.75rem;
-  padding: 0.2rem 0.6rem;
-  background: var(--color-role-project-bg);
-  border: 1px solid var(--color-role-project-border);
-  border-radius: 100px;
-  white-space: nowrap;
-}
-
 ul.role-projects-list li a.project-ref {
   text-decoration: none;
-  color: var(--color-role-project-text);
+  color: inherit;
 }
 
 ul.role-projects-list li a.project-ref:hover {
@@ -677,10 +649,6 @@ ul.role-projects-list li a.project-ref:hover {
   margin: 0;
 }
 
-.side-nav li {
-  margin-bottom: 0.1rem;
-}
-
 .side-nav-group {
   margin-bottom: 0.18rem;
 }
@@ -747,34 +715,16 @@ ul.role-projects-list li a.project-ref:hover {
 }
 
 .side-nav a {
-  display: block;
   padding: 0.5rem 0.6rem;
   font-size: var(--section-label-font-size);
   font-weight: var(--section-label-font-weight);
   line-height: var(--section-label-line-height);
-  text-transform: uppercase;
   letter-spacing: var(--section-label-letter-spacing);
-  color: var(--color-text-muted);
-  text-decoration: none;
-  border-left: 2px solid transparent;
-  border-radius: 0 3px 3px 0;
-  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
 .side-nav > ul > .side-nav-group > a {
   position: relative;
   top: -2px;
-}
-
-.side-nav a:hover {
-  color: var(--color-text);
-  background: var(--color-tag-bg);
-}
-
-.side-nav a.active {
-  color: var(--color-text);
-  border-left-color: var(--color-text);
-  background: var(--color-tag-bg);
 }
 
 .side-nav a.side-nav-sublink {
@@ -852,21 +802,6 @@ ul.role-projects-list li a.project-ref:hover {
 }
 
 /* --- Theme Toggle --- */
-.theme-toggle {
-  background: var(--color-toggle-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 100px;
-  padding: 0.3rem 0.7rem;
-  cursor: pointer;
-  font-size: 0.7rem;
-  line-height: 1;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.theme-toggle:hover {
-  background: var(--color-toggle-hover);
-}
-
 .theme-toggle .icon-sun,
 .theme-toggle .icon-moon {
   display: none;
@@ -899,42 +834,14 @@ ul.role-projects-list li a.project-ref:hover {
   position: static;
 }
 
-.print-btn,
-.view-toggle,
-.nav-pos-toggle,
-.layout-mode-toggle {
-  background: var(--color-toggle-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 100px;
-  padding: 0.3rem 0.7rem;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 0.7rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--color-text-muted);
-  line-height: 1;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
 .control-icon {
   display: inline-block;
-  margin-right: 0.35rem;
   font-size: 0.85em;
   line-height: 1;
 }
 
 .control-label {
   display: inline-block;
-}
-
-.print-btn:hover,
-.view-toggle:hover,
-.nav-pos-toggle:hover,
-.layout-mode-toggle:hover {
-  background: var(--color-toggle-hover);
-  color: var(--color-text);
 }
 
 /* --- Expandable Content (Summary View) --- */
@@ -944,34 +851,14 @@ ul.role-projects-list li a.project-ref:hover {
 
 .expand-toggle {
   display: none; /* Hidden in detailed view */
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  padding: 0.15rem 0;
-  font-family: inherit;
-  transition: color 0.15s ease;
-}
-
-.expand-toggle:hover {
-  color: var(--color-text);
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  text-align: left;
 }
 
 .toggle-meta {
   color: var(--color-text-faint);
   font-weight: 400;
-}
-
-.expand-toggle::before {
-  content: "▸ ";
-  display: inline-block;
-  font-size: 1.1em;
-  transition: transform 0.15s ease;
-}
-
-.expand-toggle.expanded::before {
-  content: "▾ ";
 }
 
 /* Summary view: hide detail content, show expand toggles */
@@ -984,7 +871,7 @@ ul.role-projects-list li a.project-ref:hover {
 }
 
 [data-view="summary"] .expand-toggle {
-  display: inline-block;
+  display: inline-flex;
 }
 
 [data-view="summary"] .project-gallery {

@@ -29,7 +29,7 @@
       {{#if _shortSummary}}<p class="role-summary role-summary--short">{{ _shortSummary }}</p>{{/if}}
       {{#if summary}}<p class="role-summary role-summary--full">{{ summary }}</p>{{/if}}
 
-      <button class="expand-toggle" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{roleMetaSummary ../name startDate endDate @root.resume.projects keywords}}}</span></button>
+      <button class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{roleMetaSummary ../name startDate endDate @root.resume.projects keywords}}}</span></button>
       <div class="detail-content">
       {{#if highlights.length}}
       <ul class="highlights">
@@ -44,7 +44,7 @@
         <span class="role-projects-label">Key Projects</span>
         <ul class="role-projects-list">
           {{#each this}}
-          <li><a href="#project-{{slugify name}}" class="project-ref">{{ name }}</a></li>
+          <li class="wm-tag-accent"><a href="#project-{{slugify name}}" class="project-ref">{{ name }}</a></li>
           {{/each}}
         </ul>
       </div>
@@ -55,7 +55,7 @@
         <span class="role-projects-label">Skills</span>
         <ul class="keywords">
           {{#each keywords}}
-          <li>{{ this }}</li>
+          <li class="wm-tag">{{ this }}</li>
           {{/each}}
         </ul>
       </div>

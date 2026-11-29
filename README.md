@@ -99,6 +99,12 @@ Workflows:
 - `style.css` theme-specific styles
 - Runtime CSS token inlining from `@wintermuted/ui-theme`
 
+Toolbar controls, detail disclosures, keyword/project tags, and section navigation
+use the shared `wm-btn-pill`, `wm-btn-expand`, `wm-tag`, `wm-tag-accent`, and
+`wm-side-nav` classes. The local stylesheet owns resume layout, nested navigation,
+view visibility, and print overrides; component appearance comes from the library.
+Disclosure buttons keep `aria-expanded` synchronized with their visible details.
+
 ## Publish
 
 ```bash
