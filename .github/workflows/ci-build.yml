@@ -75,7 +75,7 @@ jobs:
         if: always()
         run: |
           mkdir -p test-results
-          git rev-parse HEAD > test-results/revision.txt
+          printf '%s\n' "$GITHUB_SHA" > test-results/revision.txt
           cat /etc/os-release > test-results/platform.txt
           node --version >> test-results/platform.txt
           node --input-type=module -e "import { chromium } from '@playwright/test'; const browser = await chromium.launch(); console.log('Chromium ' + browser.version()); await browser.close();" >> test-results/platform.txt

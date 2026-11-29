@@ -114,7 +114,8 @@ test('summary, disclosures and detailed-view reset', async ({ page }, testInfo) 
 test('desktop navigation and focused/right layout', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-light', 'Representative desktop navigation/layout case');
   const nav = page.getByRole('navigation', { name: 'Section navigation' });
-  await nav.getByRole('link', { name: 'Experience', exact: true }).click();
+  // The expandable nav link's accessible name includes its CSS chevron.
+  await nav.getByRole('link', { name: /^Experience/ }).click();
   await expect(page).toHaveURL(/#experience$/);
   await expect(nav.locator('a[href="#experience"]')).toHaveClass(/active/);
   const company = nav.getByRole('link', { name: 'Northwind Labs', exact: true });
