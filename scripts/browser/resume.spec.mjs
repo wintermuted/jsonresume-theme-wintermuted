@@ -96,6 +96,15 @@ test('summary, disclosures and detailed-view reset', async ({ page }, testInfo) 
   const image = page.getByAltText('Local layout fixture');
   await image.scrollIntoViewIfNeeded();
   await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth === 480)).toBe(true);
+  // Complete the real return navigation before capturing; an immediate jump
+  // races the scroll spies while the lazy image's project is entering view.
+  await page.evaluate(() => {
+    window.__summaryScrollEnd = new Promise(resolve => addEventListener('scrollend', resolve, { once: true }));
+  });
+  await page.locator('#summary .heading-anchor').click();
+  await page.evaluate(() => window.__summaryScrollEnd);
+  await expect(page.locator('.side-nav a[href="#summary"]')).toHaveClass(/active/);
+  await expect(page.locator('#projects h2')).not.toHaveAttribute('data-subsection', /.+/);
   await top(page);
   await noOverflow(page);
   await expect(page).toHaveScreenshot('detailed.png', { fullPage: true });
