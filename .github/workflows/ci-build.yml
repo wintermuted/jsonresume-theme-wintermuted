@@ -6,6 +6,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      capture_baselines:
+        description: 'Capture review candidates only; download and review before committing. Never used by the normal gate.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,3 +40,62 @@ jobs:
 
       - name: Validate package contents
         run: npm pack --dry-run
+
+  browser-compatibility:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    env:
+      CI: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Capture explicitly requested baseline candidates
+        if: github.event_name == 'workflow_dispatch' && inputs.capture_baselines
+        run: npm run test:browser -- --update-snapshots=all
+
+      - name: Compare browser behavior and screenshots (never update)
+        run: npm run test:browser -- --update-snapshots=none
+
+      - name: Prove visual, disclosure, print and missing-baseline failures
+        run: npm run test:browser:probes
+
+      - name: Record platform and renderer evidence
+        if: always()
+        run: |
+          mkdir -p test-results
+          git rev-parse HEAD > test-results/revision.txt
+          cat /etc/os-release > test-results/platform.txt
+          node --version >> test-results/platform.txt
+          node --input-type=module -e "import { chromium } from '@playwright/test'; const browser = await chromium.launch(); console.log('Chromium ' + browser.version()); await browser.close();" >> test-results/platform.txt
+
+      - name: Retain report, traces, actual/expected/diff images and probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Retain reviewable baseline candidates
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.capture_baselines
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-baseline-candidates
+          path: scripts/browser/baselines/
+          retention-days: 14
+          if-no-files-found: error

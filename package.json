@@ -34,10 +34,15 @@
   },
   "scripts": {
     "test": "node --test scripts/*.test.mjs",
+    "test:browser": "playwright test",
+    "test:browser:probes": "node scripts/browser/failure-probes.mjs",
     "preview:render": "node ./scripts/preview-render.mjs",
     "preview:serve": "python3 -m http.server 4175",
     "preview:open": "open http://localhost:4175/examples/preview.html",
     "preview:view": "node ./scripts/preview-view.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2"
   },
   "dependencies": {
     "@wintermuted/ui-theme": "0.21.3",
