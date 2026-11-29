@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   validate-package:
@@ -26,7 +30,7 @@ jobs:
       - name: Validate theme module loads
         run: node -e "import('./index.js')"
 
-      - name: Test shared component rendering and disclosure behavior
+      - name: Test theme rendering and release update automation
         run: npm test
 
       - name: Validate package contents

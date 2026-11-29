@@ -159,3 +159,66 @@ Release flow:
 5. The workflow creates the corresponding GitHub release.
 
 Because trusted publishing is enabled, no long-lived `NPM_TOKEN` secret is required for the GitHub Actions publish step.
+
+## Shared theme dependency updates
+
+`.github/workflows/update-ui-theme.yml` receives the library's
+`repository_dispatch` event `ui-theme-release`, with `client_payload.version`
+(canonical stable `major.minor.patch`) and `client_payload.release_tag`
+(`ui-theme@<version>` or legacy `v<version>`). Prereleases, build metadata,
+leading zeros, mismatched tags, and non-version input are rejected, matching
+the upstream stable-release contract.
+
+The receiver runs only code checked out from the repository's default branch.
+It verifies the exact version, npm registry tarball, and SHA-512 integrity,
+then uses npm with lifecycle scripts disabled in an isolated manifest/lockfile
+copy. Only the exact theme pin and its corresponding lock entries may change.
+It creates `dependencies/ui-theme-<version>` from the checked-out default-branch
+commit and opens a PR; **even major upgrades require review and are never merged
+automatically**. The renderer and current pin stay unchanged until that PR merges.
+
+Equal/older versions are logged as skipped. Repeated events for an existing open
+or closed PR are also logged as skipped, without overwriting reviewer edits or
+reopening rejected updates. Branches without a matching PR are treated as
+collisions, not force-pushed. A moving default branch, npm/network failure,
+unsynchronized existing lockfile, or incidental dependency changes fail explicitly.
+If a future library release introduces transitive dependencies or npm rewrites
+unrelated lock entries, update those manually in a reviewed PR instead.
+
+### Permissions and rollout
+
+- Merge this receiver and the CI workflow change to the default branch before
+  enabling the upstream recipient.
+- In **Settings > Actions > General**, enable **Allow GitHub Actions to create
+  and approve pull requests**. The receiver checks this setting before creating
+  a branch; it does not approve reviews. The default read-only token setting can
+  remain: the update job requests `contents: write`, `pull-requests: write`, and
+  `actions: write` explicitly. Repository/organization policies must permit
+  these permissions and creation of the update branches.
+- The upstream `wintermuted/wintermuted-ui` workflow must list this repository
+  and its existing `DOWNSTREAM_PAT` must have access to dispatch here (fine-grained
+  token: repository **Contents: write**; classic token: `repo`).
+  No downstream PAT, npm token, or new secret is required. Public npm reads
+  use `https://registry.npmjs.org`.
+- PRs created with `GITHUB_TOKEN` do not trigger ordinary `pull_request` workflows.
+  The receiver explicitly dispatches **CI Build** on the new update branch
+  (`workflow_dispatch` is exempt from that suppression). It runs the usual
+  `npm ci`, module-load check, renderer/automation tests, and package-content check.
+  The workflow code initially comes from the trusted default branch, not the payload.
+  Inspect this branch run before merging. A dispatched run may not satisfy rules
+  requiring a `pull_request` event or a merge-ref check; a human must close/reopen
+  the PR to trigger normal PR CI and the Pages preview. No token workaround or
+  preview/deployment permissions are added to the receiver.
+- If branch creation succeeds but PR creation fails, inspect the orphan branch
+  and create its PR manually (or delete that specific branch before retrying).
+  If CI dispatch fails after PR creation, run CI Build manually on the update
+  branch or human-close/reopen the PR. Repeated events deliberately do not
+  overwrite, reopen, or retrigger existing PRs.
+- GitHub concurrency keeps one running and one pending receiver; bursts can
+  replace a pending event. There is no automatic retry or backfill. After rollout,
+  a library maintainer can re-dispatch an already published release using the
+  upstream workflow. No live/test dispatch is needed when developing the receiver.
+
+`npm test` includes offline tests with fake npm and GitHub responses for payload
+validation, publication failures, synchronized/preserved dependency files, version
+ordering, repeated/closed PRs, branch collisions, permissions, and API failures.
