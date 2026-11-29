@@ -54,6 +54,28 @@ test('rendered controls and tags consume embedded shared component CSS', () => {
   }
 });
 
+test('theme font and lightbox radii consume tokens from the embedded package', () => {
+  const html = render(resume);
+  const embeddedCss = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1];
+  assert.ok(embeddedCss, 'Rendered HTML must embed its CSS');
+  const localCss = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const sharedTokens = fs.readFileSync(
+    new URL(import.meta.resolve('@wintermuted/ui-theme/styles/tokens.css')), 'utf8'
+  );
+  for (const [selector, property, token] of [
+    ['body', 'font-family', '--wm-font-sans'],
+    ['.lightbox-img', 'border-radius', '--wm-radius-base'],
+    ['.lightbox-svg', 'border-radius', '--wm-radius-base'],
+  ]) {
+    const rule = localCss.slice(localCss.indexOf(`${selector} {`)).split('}')[0];
+    assert.ok(rule.includes(`${property}: var(${token},`), `${selector} must consume ${token}`);
+    const declaration = new RegExp(`${token}:\\s*([^;]+);`).exec(sharedTokens)?.[0];
+    assert.ok(declaration, `${token} must exist in the installed token contract`);
+    assert.ok(embeddedCss.includes(declaration), `${token} must be embedded for standalone HTML`);
+    assert.ok(embeddedCss.includes(rule), `${selector} must retain its token reference in exported HTML`);
+  }
+});
+
 test('disclosure state and shared chevron reset together when changing views', () => {
   const html = render(resume);
   const script = html.slice(
