@@ -236,7 +236,7 @@ authenticate using OIDC, even with `id-token: write` and `--provenance`.
 Release flow:
 
 1. Merge or push changes to `main`.
-2. The `Publish And Release` workflow computes the next patch version from the latest `v*` tag.
+2. The `Publish And Release` workflow selects the higher of the next patch after the latest `v*` tag and the explicit `package.json` version (canonical stable `major.minor.patch`). Without a tag, the automatic baseline is `0.1.0`.
 3. The workflow updates `package.json` and `package-lock.json`, creates a local version commit, and publishes the package to npm.
 4. It verifies the exact version's registry SHA-512 integrity against the local package, then pushes the version commit to `main`.
 5. The workflow creates and pushes the matching `v<version>` tag.
@@ -271,14 +271,26 @@ do not change account settings to address this propagation delay. Version `0.1.1
 may already be published and is immutable. No version commit, tag, or GitHub
 release was pushed by that run.
 
-Before merging this repair (which itself triggers publishing on `main`), an
-authorized maintainer must inspect npm metadata and GitHub refs and reconcile
-the already-submitted `0.1.1`. Do not casually rerun or republish it, or bypass
-integrity checks: this README is packaged, so this repair changes the packed
-contents and cannot recover `0.1.1` as an identical package. Verify any recovery
-markers against the original published source and exact packed integrity,
-not the new code; release changed contents under a new unused version only
-after reconciling the previous release.
+The subsequent [release run](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46491052255)
+confirmed that npm's `0.1.1` contents differ from the current packed release and
+correctly refused release markers. The manifests are manually advanced to
+`0.1.2` to leave the immutable `0.1.1` package untouched; no historical source
+tag is reconstructed. The version selector preserves this explicit higher
+version instead of resetting it to `0.1.1` from the last tag, `v0.1.0`.
+
+For an immutable-version collision, inspect the exact public npm registry
+metadata and GitHub refs, choose an unused higher stable version, then run:
+
+```powershell
+npm version 0.1.2 --no-git-tag-version --ignore-scripts
+```
+
+Substitute the chosen unused version; commit both `package.json` and
+`package-lock.json`. Merging to `main` triggers publishing at that version.
+The workflow does not blindly skip occupied versions: name, version and
+integrity checks still fail closed on different published contents. Do not
+republish the occupied version, invent its source tag, or bypass those checks.
+After the new release is tagged, ordinary changes again advance one patch.
 
 Do not rerun a failed historical run: it retains the old workflow.
 If publication succeeds but verification or a later
@@ -289,7 +301,8 @@ misleading release. If the tag already exists but the GitHub release is missing,
 reconcile that specific release manually; a new dispatch computes the next patch.
 No live publication, tag/release mutation, or publishing rerun is needed for
 development validation. `npm test` covers offline registry failures, integrity
-mismatches, recovery, and the publication-before-marker ordering.
+mismatches, recovery, automatic/manual version selection, and the
+publication-before-marker ordering.
 
 ## Shared theme dependency updates
 

@@ -47,15 +47,7 @@ jobs:
         id: version
         run: |
           LATEST=$(git tag --list 'v*' --sort=-version:refname | head -n 1)
-          if [ -z "$LATEST" ]; then
-            NEXT="v0.1.0"
-          else
-            VERSION="${LATEST#v}"
-            MAJOR=$(echo "$VERSION" | cut -d. -f1)
-            MINOR=$(echo "$VERSION" | cut -d. -f2)
-            PATCH=$(echo "$VERSION" | cut -d. -f3)
-            NEXT="v${MAJOR}.${MINOR}.$((PATCH + 1))"
-          fi
+          NEXT=$(node scripts/next-release-version.mjs "$LATEST")
           echo "tag=$NEXT" >> "$GITHUB_OUTPUT"
           echo "Next release: $NEXT"
 
