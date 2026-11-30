@@ -17,7 +17,62 @@ test('only a registry 404 permits publication; matching contents permit recovery
   assert.equal(await checkPublication(pack, registry(404)), true);
   assert.equal(await checkPublication(pack, registry(200)), false);
   assert.equal(await checkPublication(pack, { ...registry(200), requirePublished: true }), false);
-  await assert.rejects(checkPublication(pack, { ...registry(404), requirePublished: true }), /not visible/);
+});
+
+test('post-publication verification waits for propagation and checks the exact contents', async () => {
+  let requests = 0;
+  const waits = [];
+  const progress = [];
+  const urls = [];
+  assert.equal(await checkPublication(pack, {
+    requirePublished: true,
+    fetchMetadata: async url => {
+      urls.push(url);
+      return registry(++requests < 3 ? 404 : 200).fetchMetadata();
+    },
+    wait: async delay => { waits.push(delay); },
+    reportProgress: message => { progress.push(message); },
+  }), false);
+  assert.equal(requests, 3);
+  assert.deepEqual(waits, [10_000, 10_000]);
+  assert.deepEqual(urls, Array(3).fill('https://registry.npmjs.org/jsonresume-theme-wintermuted/0.1.1'));
+  assert.match(progress[0], /attempt 1\/12.*retrying in 10 seconds/);
+  assert.match(progress[1], /attempt 2\/12.*retrying in 10 seconds/);
+});
+
+test('permanently absent publication exhausts bounded requests and waits', async t => {
+  let requests = 0;
+  const waits = [];
+  const timeouts = [];
+  const progress = [];
+  const timeout = AbortSignal.timeout;
+  t.mock.method(AbortSignal, 'timeout', milliseconds => {
+    timeouts.push(milliseconds);
+    return timeout(milliseconds);
+  });
+  await assert.rejects(checkPublication(pack, {
+    requirePublished: true,
+    fetchMetadata: async () => { requests++; return { status: 404 }; },
+    wait: async delay => { waits.push(delay); },
+    reportProgress: message => { progress.push(message); },
+  }), /not visible on npm after 12 attempts; no release markers will be pushed/);
+  assert.equal(requests, 12);
+  assert.deepEqual(waits, Array(11).fill(10_000));
+  assert.deepEqual(timeouts, Array(12).fill(10_000));
+  assert.equal(timeouts.reduce((sum, delay) => sum + delay, 0)
+    + waits.reduce((sum, delay) => sum + delay, 0), 230_000);
+  assert.equal(progress.length, 11);
+  assert.match(progress.at(-1), /attempt 11\/12/);
+});
+
+test('preflight absence returns immediately without waiting or progress output', async () => {
+  let requests = 0;
+  assert.equal(await checkPublication(pack, {
+    fetchMetadata: async () => { requests++; return { status: 404 }; },
+    wait: async () => assert.fail('Preflight must not wait'),
+    reportProgress: () => assert.fail('Preflight must not report retries'),
+  }), true);
+  assert.equal(requests, 1);
 });
 
 test('registry errors, malformed responses, and mismatched contents fail closed', async () => {
@@ -37,6 +92,43 @@ test('registry errors, malformed responses, and mismatched contents fail closed'
   }
 });
 
+test('post-publication terminal failures stop immediately, including after a propagation wait', async () => {
+  const failures = [
+    ...[401, 403, 429, 500, 503].map(status => [registry(status).fetchMetadata, /lookup failed/]),
+    ...[null, {}, { ...metadata, name: 'other' }, { ...metadata, version: '0.1.0' },
+      { ...metadata, dist: {} }, { ...metadata, dist: { integrity: `sha512-${'B'.repeat(86)}==` } }]
+      .map(value => [registry(200, value).fetchMetadata, /do not match/]),
+    [async () => { throw new Error('Network failed'); }, /Network failed/],
+    [async () => { throw new DOMException('Timed out', 'TimeoutError'); }, /Timed out/],
+    [async () => ({ status: 200, ok: true, json: async () => { throw new Error('Invalid JSON'); } }), /Invalid JSON/],
+    [async () => ({ status: 200, ok: true, json: async () => { throw new DOMException('Body timed out', 'TimeoutError'); } }), /Body timed out/],
+  ];
+  for (const [fail, expected] of failures) {
+    for (const initiallyAbsent of [false, true]) {
+      let requests = 0;
+      let waits = 0;
+      await assert.rejects(checkPublication(pack, {
+        requirePublished: true,
+        fetchMetadata: async () => {
+          requests++;
+          return initiallyAbsent && requests === 1 ? { status: 404 } : fail();
+        },
+        wait: async () => { waits++; },
+        reportProgress: () => {},
+      }), expected);
+      assert.equal(requests, initiallyAbsent ? 2 : 1);
+      assert.equal(waits, initiallyAbsent ? 1 : 0);
+    }
+  }
+  for (const value of [[], [...pack, ...pack], [{}]]) {
+    await assert.rejects(checkPublication(value, {
+      requirePublished: true,
+      fetchMetadata: async () => assert.fail('Invalid pack must not reach the registry'),
+      wait: async () => assert.fail('Invalid pack must not wait'),
+    }), /packed release|Packed release/);
+  }
+});
+
 test('lookup uses the exact version and public registry with a timeout', async () => {
   await checkPublication(pack, { fetchMetadata: async (url, options) => {
     assert.equal(url, 'https://registry.npmjs.org/jsonresume-theme-wintermuted/0.1.1');
@@ -52,7 +144,13 @@ test('CLI emits GitHub outputs only for successful checks and exits nonzero on f
   writeFileSync(packPath, JSON.stringify(pack));
   const scriptPath = fileURLToPath(new URL('./check-release-publication.mjs', import.meta.url));
   const run = (status, mode = []) => {
-    const preload = `globalThis.fetch = async () => new Response(${JSON.stringify(JSON.stringify(metadata))}, { status: ${status} });`;
+    const preload = `
+      import timers from 'node:timers/promises';
+      import { syncBuiltinESMExports } from 'node:module';
+      timers.setTimeout = async () => {};
+      syncBuiltinESMExports();
+      globalThis.fetch = async () => new Response(${JSON.stringify(JSON.stringify(metadata))}, { status: ${status} });
+    `;
     return spawnSync(process.execPath, [
       '--import', `data:text/javascript,${encodeURIComponent(preload)}`, scriptPath, packPath, ...mode,
     ], { encoding: 'utf8' });
@@ -67,6 +165,10 @@ test('CLI emits GitHub outputs only for successful checks and exits nonzero on f
     assert.notEqual(result.status, 0);
     assert.equal(result.stdout, '');
     assert.match(result.stderr, /lookup failed|not visible/);
+    if (status === 404) {
+      assert.match(result.stderr, /attempt 11\/12/);
+      assert.match(result.stderr, /after 12 attempts; no release markers will be pushed/);
+    }
   }
 });
 

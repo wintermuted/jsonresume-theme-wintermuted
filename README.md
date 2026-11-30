@@ -250,16 +250,38 @@ The connection must allow direct `npm publish`, not just staging. An unvalidated
 connection expires after two days; recreate it if expired. These private
 package-side settings cannot be verified or repaired in repository code.
 
-Only `main` runs the release job, including manual dispatches. Registry lookup
-errors fail explicitly; only HTTP 404 means unpublished. An existing version is
+Only `main` runs the release job, including manual dispatches. Pre-publication
+lookup remains a single request (30-second timeout); only HTTP 404 permits
+publication. After publication (or a matching skip), HTTP 404 is retried up to
+12 requests, 10 seconds apart, with a 10-second timeout per request including
+the response body. The total request-and-wait budget is at most 230 seconds
+(3 minutes 50 seconds), plus scheduling overhead. Retry progress goes to stderr;
+exhaustion fails without success output. HTTP errors other than 404, network
+errors/timeouts, invalid metadata, and integrity mismatches fail immediately,
+without retries. An existing version is
 skipped only when its SHA-512 integrity matches the local packed contents.
 After publication (or a matching skip), verification must succeed before the
 version commit, tag, or release is pushed. No credentials are tested with
 `npm whoami`, which does not validate OIDC permissions.
 
-After merging this repair, an authorized maintainer should verify the connection
-and observe the next `main` release. Do not rerun a failed historical run: it
-retains the old workflow. If publication succeeds but verification or a later
+The [2026-11-30 release run](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46482915509)
+successfully submitted `0.1.1` with provenance, then failed on an immediate
+registry 404 while npm reported processing the package. Authentication succeeded;
+do not change account settings to address this propagation delay. Version `0.1.1`
+may already be published and is immutable. No version commit, tag, or GitHub
+release was pushed by that run.
+
+Before merging this repair (which itself triggers publishing on `main`), an
+authorized maintainer must inspect npm metadata and GitHub refs and reconcile
+the already-submitted `0.1.1`. Do not casually rerun or republish it, or bypass
+integrity checks: this README is packaged, so this repair changes the packed
+contents and cannot recover `0.1.1` as an identical package. Verify any recovery
+markers against the original published source and exact packed integrity,
+not the new code; release changed contents under a new unused version only
+after reconciling the previous release.
+
+Do not rerun a failed historical run: it retains the old workflow.
+If publication succeeds but verification or a later
 push fails, inspect npm metadata and GitHub refs before manually dispatching the
 current workflow on `main`. Recovery can skip an identical published package;
 a different package at that immutable version fails rather than producing a
