@@ -37,26 +37,26 @@
     <button class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{projectMetaSummary this}}}</span></button>
     <div class="detail-content">
       {{#if images.length}}
-      <div class="project-gallery">
+      <div class="wm-gallery project-gallery">
         {{#each images}}
-        <figure class="project-screenshot">
+        <figure class="wm-gallery-item wm-gallery-item-figure project-screenshot">
           <img src="{{assetSrc src}}" alt="{{ alt }}" loading="lazy" />
           {{#if caption}}<figcaption>{{ caption }}</figcaption>{{/if}}
         </figure>
         {{/each}}
         {{#each diagrams}}
-        <figure class="project-diagram">
-          <pre class="mermaid">{{ definition }}</pre>
+        <figure class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram">
+          <pre class="wm-mermaid mermaid">{{ definition }}</pre>
           {{#if title}}<figcaption>{{ title }}</figcaption>{{/if}}
         </figure>
         {{/each}}
       </div>
       {{else}}
       {{#if diagrams.length}}
-      <div class="project-gallery">
+      <div class="wm-gallery project-gallery">
         {{#each diagrams}}
-        <figure class="project-diagram">
-          <pre class="mermaid">{{ definition }}</pre>
+        <figure class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram">
+          <pre class="wm-mermaid mermaid">{{ definition }}</pre>
           {{#if title}}<figcaption>{{ title }}</figcaption>{{/if}}
         </figure>
         {{/each}}
@@ -65,7 +65,7 @@
       {{/if}}
 
       {{#if highlights.length}}
-      <ul class="highlights">
+      <ul class="wm-list highlights">
         {{#each highlights}}
         <li>{{ this }}</li>
         {{/each}}
@@ -107,26 +107,26 @@
     <button class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{projectMetaSummary this}}}</span></button>
     <div class="detail-content">
       {{#if images.length}}
-      <div class="project-gallery">
+      <div class="wm-gallery project-gallery">
         {{#each images}}
-        <figure class="project-screenshot">
+        <figure class="wm-gallery-item wm-gallery-item-figure project-screenshot">
           <img src="{{assetSrc src}}" alt="{{ alt }}" loading="lazy" />
           {{#if caption}}<figcaption>{{ caption }}</figcaption>{{/if}}
         </figure>
         {{/each}}
         {{#each diagrams}}
-        <figure class="project-diagram">
-          <pre class="mermaid">{{ definition }}</pre>
+        <figure class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram">
+          <pre class="wm-mermaid mermaid">{{ definition }}</pre>
           {{#if title}}<figcaption>{{ title }}</figcaption>{{/if}}
         </figure>
         {{/each}}
       </div>
       {{else}}
       {{#if diagrams.length}}
-      <div class="project-gallery">
+      <div class="wm-gallery project-gallery">
         {{#each diagrams}}
-        <figure class="project-diagram">
-          <pre class="mermaid">{{ definition }}</pre>
+        <figure class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram">
+          <pre class="wm-mermaid mermaid">{{ definition }}</pre>
           {{#if title}}<figcaption>{{ title }}</figcaption>{{/if}}
         </figure>
         {{/each}}
@@ -135,7 +135,7 @@
       {{/if}}
 
       {{#if highlights.length}}
-      <ul class="highlights">
+      <ul class="wm-list highlights">
         {{#each highlights}}
         <li>{{ this }}</li>
         {{/each}}
@@ -157,19 +157,19 @@
 </section>
 
 <!-- Lightbox overlay for project screenshots -->
-<div class="lightbox-overlay" id="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image preview">
+<div class="wm-gallery-lightbox-overlay lightbox-overlay" id="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image preview">
   <div class="lightbox-header" id="lightbox-header">
     <span class="lightbox-project-name" id="lightbox-project-name"></span>
     <span class="lightbox-project-date" id="lightbox-project-date"></span>
   </div>
-  <button class="lightbox-close" aria-label="Close preview">&times;</button>
+  <button class="wm-gallery-lightbox-close lightbox-close" aria-label="Close preview">&times;</button>
   <button class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous image">
     <span class="lightbox-nav-icon lightbox-nav-icon--prev" aria-hidden="true"></span>
   </button>
   <button class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next image">
     <span class="lightbox-nav-icon lightbox-nav-icon--next" aria-hidden="true"></span>
   </button>
-  <img class="lightbox-img" id="lightbox-img" src="" alt="" />
+  <img class="wm-gallery-lightbox-img lightbox-img" id="lightbox-img" src="" alt="" />
   <div class="lightbox-svg" id="lightbox-svg"></div>
   <p class="lightbox-caption" id="lightbox-caption"></p>
   <span class="lightbox-counter" id="lightbox-counter"></span>

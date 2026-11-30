@@ -103,7 +103,9 @@ test('unsupported imports fail rather than dropping or broadening styles', t => 
 test('selection embeds complete public sheets in original order ahead of unchanged local CSS', () => {
   const sheets = [
     'styles/tokens.css', 'styles/base.css', 'styles/components/button.css',
-    'styles/components/tag.css', 'styles/components/side-nav.css',
+    'styles/components/tag.css', 'styles/components/list.css',
+    'styles/components/separator.css', 'styles/components/side-nav.css',
+    'styles/components/gallery.css',
   ];
   const expected = sheets.map(sheet =>
     fs.readFileSync(new URL(import.meta.resolve(`@wintermuted/ui-theme/${sheet}`)), 'utf8')
@@ -112,7 +114,7 @@ test('selection embeds complete public sheets in original order ahead of unchang
   const html = render({ basics: { name: 'CSS test' } });
   const embedded = html.match(/<style>([\s\S]*?)<\/style>/)[1];
   assert.equal(embedded, `${expected}\n${fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8')}`);
-  assert.doesNotMatch(embedded, /@import|\.wm-card\b|\.wm-modal-overlay\b|\.wm-gallery\b|\.wm-toast\b/);
+  assert.doesNotMatch(embedded, /@import|\.wm-card\b|\.wm-modal-overlay\b|\.wm-toast\b/);
   for (const name of [...embedded.matchAll(/var\((--wm-[\w-]+)/g)].map(match => match[1])) {
     assert.ok(expected.includes(`${name}:`), `Missing token ${name}`);
   }
