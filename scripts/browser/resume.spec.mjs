@@ -65,7 +65,11 @@ test('summary, disclosures and detailed-view reset', async ({ page }, testInfo) 
   await expect(root).toHaveAttribute('data-layout-mode', 'full');
   if (dark) await expect(root).toHaveAttribute('data-theme', 'dark');
   else await expect(root).not.toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('.side-nav')).toBeVisible({ visible: testInfo.project.name.startsWith('desktop') });
+  if (testInfo.project.name.startsWith('desktop')) {
+    await expect(page.locator('.side-nav')).toBeVisible();
+  } else {
+    await expect(page.locator('.side-nav')).toBeHidden();
+  }
   await noOverflow(page);
   await expect(page).toHaveScreenshot('summary.png', { fullPage: true });
 
