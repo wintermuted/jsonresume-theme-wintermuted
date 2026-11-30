@@ -180,18 +180,28 @@ Workflows:
 
 Toolbar controls, detail disclosures, keyword/project tags, and section navigation
 use the shared `wm-btn-pill`, `wm-btn-expand`, `wm-tag`, `wm-tag-accent`, and
-`wm-side-nav` classes. The local stylesheet owns resume layout, nested navigation,
-view visibility, and print overrides; component appearance comes from the library.
+`wm-side-nav` classes. Highlights and separators use `wm-list` and `wm-separator`.
+Project media use `wm-gallery`, its figure/diagram variants, and the shared
+lightbox overlay, close button, and image styles.
+The local stylesheet owns resume layout, nested navigation, view visibility,
+and print overrides; shared component appearance comes from the library.
 Disclosure buttons keep `aria-expanded` synchronized with their visible details.
 
 ### Shared CSS embedding
 
 Static exports embed the pinned library's public `styles/tokens.css`,
 `styles/base.css`, `styles/components/button.css`, `styles/components/tag.css`,
-and `styles/components/side-nav.css`, in that order, followed by `style.css`.
+`styles/components/list.css`, `styles/components/separator.css`,
+`styles/components/side-nav.css`, and `styles/components/gallery.css`,
+in that order, followed by `style.css`.
 The base sheet retains element resets, selection, table, and inline-code styles;
 tokens retain both light and dark palettes. Unused component sheets are not embedded.
-Resume layout, print overrides, galleries, and interactions remain application-owned.
+Resume layout, print overrides, and interactions remain application-owned.
+Local gallery compatibility styles preserve uncropped images, 6px corners,
+overlay borders, persistent caption colors, and the existing dark surfaces.
+The lightbox retains its resume-specific dimensions, backdrop, SVG container,
+navigation controls, project metadata, and `.active` state adapter. Shared
+lists retain resume spacing and print colors. No library upgrade is required.
 
 Stylesheets resolve through Node's package exports, including installed local
 directory dependencies and npm links with their own dependencies installed.

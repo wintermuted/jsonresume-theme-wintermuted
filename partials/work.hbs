@@ -32,7 +32,7 @@
       <button class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{roleMetaSummary ../name startDate endDate @root.resume.projects keywords}}}</span></button>
       <div class="detail-content">
       {{#if highlights.length}}
-      <ul class="highlights">
+      <ul class="wm-list highlights">
         {{#each highlights}}
         <li>{{{linkProjects this @root.resume.projects}}}</li>
         {{/each}}
@@ -64,7 +64,7 @@
     </div>
     {{/each}}
   </div>
-  {{#unless @last}}<hr class="separator" />{{/unless}}
+  {{#unless @last}}<hr class="wm-separator separator" />{{/unless}}
 
   {{/each}}
   {{/nestedWork}}

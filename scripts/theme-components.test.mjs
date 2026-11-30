@@ -45,13 +45,46 @@ test('rendered controls and tags consume embedded shared component CSS', () => {
     }
   }
   assert.match(html, /English <em>\(Native\)<\/em>/);
-  for (const [, list] of html.matchAll(/<ul class="highlights">([\s\S]*?)<\/ul>/g)) {
+  const highlightLists = [...html.matchAll(/<ul class="wm-list highlights">([\s\S]*?)<\/ul>/g)];
+  assert.ok(highlightLists.length >= 5, 'Work, both project categories and volunteer must use shared lists');
+  for (const [, list] of highlightLists) {
     assert.doesNotMatch(list, /class="wm-tag"/);
   }
+  assert.match(html, /<hr class="wm-separator separator"/);
   assert.match(html, /class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false"/);
-  for (const selector of ['.wm-btn-pill', '.wm-btn-expand', '.wm-tag', '.wm-tag-accent', '.wm-side-nav']) {
+  for (const selector of [
+    '.wm-btn-pill', '.wm-btn-expand', '.wm-tag', '.wm-tag-accent', '.wm-side-nav',
+    '.wm-list', '.wm-separator', '.wm-gallery', '.wm-gallery-item',
+    '.wm-gallery-lightbox-overlay', '.wm-gallery-lightbox-close', '.wm-gallery-lightbox-img',
+  ]) {
     assert.ok(html.includes(`${selector} {`), `Missing embedded CSS for ${selector}`);
   }
+});
+
+test('both project categories use shared gallery primitives for images and diagram-only entries', () => {
+  const projects = ['work', 'personal'].flatMap(category =>
+    [true, false].map(withImages => ({
+      name: `${category} ${withImages ? 'mixed' : 'diagrams'}`,
+      entity: category === 'work' ? resume.work[0].name : 'Personal',
+      startDate: resume.work[0].startDate,
+      images: withImages ? [{ src: 'data:image/svg+xml,test', alt: 'Sample image', caption: 'Image caption' }] : [],
+      diagrams: [{ definition: 'graph TD; A-->B;', title: 'Diagram caption' }],
+    }))
+  );
+  const html = render({ ...resume, projects });
+  const galleries = [...html.matchAll(/<div class="wm-gallery project-gallery">([\s\S]*?)<\/div>/g)];
+  assert.equal(galleries.length, 4);
+  for (const [, gallery] of galleries) {
+    assert.match(gallery, /class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram"/);
+    assert.match(gallery, /<pre class="wm-mermaid mermaid">graph TD; A--&gt;B;<\/pre>/);
+    assert.match(gallery, /<figcaption>Diagram caption<\/figcaption>/);
+  }
+  assert.equal(galleries.filter(([, gallery]) => gallery.includes(
+    'class="wm-gallery-item wm-gallery-item-figure project-screenshot"'
+  )).length, 2);
+  assert.match(html, /class="wm-gallery-lightbox-overlay lightbox-overlay"[^>]+role="dialog"/);
+  assert.match(html, /class="wm-gallery-lightbox-close lightbox-close"/);
+  assert.match(html, /class="wm-gallery-lightbox-img lightbox-img"/);
 });
 
 test('theme font and lightbox radii consume tokens from the embedded package', () => {

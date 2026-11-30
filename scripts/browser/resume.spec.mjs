@@ -147,6 +147,52 @@ test('desktop navigation and focused/right layout', async ({ page }, testInfo) =
   await expect(page.locator('html')).toHaveAttribute('data-nav', 'right');
 });
 
+test('shared lists, separators and media retain resume styling and lightbox behavior', async ({ page }, testInfo) => {
+  const dark = testInfo.project.name.endsWith('-dark');
+  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  const list = page.locator('#experience .highlights').first();
+  await expect(list).toHaveClass(/wm-list/);
+  await expect(list).toHaveCSS('color', dark ? 'rgb(184, 184, 184)' : 'rgb(53, 53, 53)');
+  await expect(list).toHaveCSS('margin-top', '6.4px');
+  const separator = page.locator('.separator').first();
+  await expect(separator).toHaveClass(/wm-separator/);
+  await expect(separator).toHaveCSS('border-top-color', dark ? 'rgb(46, 46, 46)' : 'rgb(229, 229, 229)');
+  const image = page.locator('.project-screenshot').getByAltText('Local layout fixture');
+  await image.scrollIntoViewIfNeeded();
+  await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth === 480)).toBe(true);
+  await expect(image).toHaveCSS('aspect-ratio', 'auto');
+  await expect(image).toHaveCSS('object-fit', 'fill');
+  const figure = page.locator('.project-screenshot').first();
+  await expect(figure).toHaveClass(/wm-gallery-item-figure/);
+  await expect(figure).toHaveCSS('border-radius', '6px');
+  await expect(figure).toHaveCSS('background-color', dark ? 'rgb(30, 30, 30)' : 'rgb(247, 247, 247)');
+  await expect(figure.locator('figcaption')).toBeVisible();
+  await expect(figure.locator('figcaption')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const box = await image.boundingBox();
+  expect(box.width / box.height).toBeCloseTo(2, 2);
+  await image.click();
+  const dialog = page.getByRole('dialog', { name: 'Image preview' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveClass(/wm-gallery-lightbox-overlay/);
+  await expect(dialog).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.85)');
+  await expect(dialog.locator('.lightbox-img')).toHaveAttribute('alt', 'Local layout fixture');
+  await expect(dialog.locator('.lightbox-caption')).toHaveText('Deterministic inline media fixture');
+  await expect(dialog.getByRole('button', { name: 'Previous image' })).toBeHidden();
+  await expect(dialog.getByRole('button', { name: 'Next image' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await image.click();
+  await dialog.getByRole('button', { name: 'Close preview' }).click();
+  await expect(dialog).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  await expect(list).toHaveCSS('color', 'rgb(53, 53, 53)');
+  await expect(separator).toHaveCSS('border-top-color', 'rgb(204, 204, 204)');
+  await expect(figure.locator('figcaption')).toHaveCSS('border-top-color', 'rgb(204, 204, 204)');
+  expect(await list.locator('li').first().evaluate(li => getComputedStyle(li, '::before').backgroundColor))
+    .toBe('rgb(0, 0, 0)');
+  await expect(dialog).toBeHidden();
+});
+
 test('print from dark summary reveals details and removes screen chrome', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-dark', 'Representative print case starts from dark summary');
   await page.evaluate(() => {

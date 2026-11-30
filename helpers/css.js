@@ -8,7 +8,10 @@ const stylesheets = [
   'styles/base.css',
   'styles/components/button.css',
   'styles/components/tag.css',
+  'styles/components/list.css',
+  'styles/components/separator.css',
   'styles/components/side-nav.css',
+  'styles/components/gallery.css',
 ];
 
 export function sharedCss() {
