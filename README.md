@@ -210,7 +210,7 @@ This does not change the template's existing external font and Mermaid resources
 
 ### Shared tokens
 
-The pinned `@wintermuted/ui-theme` 0.21.3 package supplies `--wm-font-sans`
+The pinned `@wintermuted/ui-theme` 0.21.4 package supplies `--wm-font-sans`
 for body typography and `--wm-radius-base` (8px) for lightbox media. Local
 color aliases already consume its text, background, surface, border, and link
 tokens, while retaining print-specific colors and standalone fallbacks.
@@ -305,6 +305,20 @@ mismatches, recovery, automatic/manual version selection, and the
 publication-before-marker ordering.
 
 ## Shared theme dependency updates
+
+The current pin, **0.21.4**, was verified as the public npm registry's latest
+stable version on 2026-11-29. Its published tarball preserves all five embedded
+CSS sheets byte-for-byte relative to 0.21.3; the upstream release changes only
+the showcase's mobile title/hamburger layout, which this renderer does not use.
+No template, React dependency, CSS entry-point migration, or visual baseline
+change is required.
+
+Registry selection matters: the development machine's configured Microsoft
+package feed advertised 1.0.0, while explicit `registry.npmjs.org` lookups returned
+404 for 1.0.0 and the upstream GitHub release 2.0.2. GitHub releases and mirrored
+feed versions are not proof of public npm publication. This pin retains the public
+npm tarball URL and verified SHA-512 integrity; later upgrades must recheck the
+public registry rather than infer availability from an upstream manifest.
 
 `.github/workflows/update-ui-theme.yml` receives the library's
 `repository_dispatch` event `ui-theme-release`, with `client_payload.version`
