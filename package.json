@@ -1,6 +1,6 @@
 {
   "name": "jsonresume-theme-wintermuted",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Wintermuted JSON Resume theme extracted from the CV project.",
   "type": "module",
   "main": "./index.js",
