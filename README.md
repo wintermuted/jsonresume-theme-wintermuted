@@ -148,17 +148,47 @@ dependency solely to remove these local values.
 npm publish --access public
 ```
 
-For automated publishing, this repo is configured for npm trusted publishing from GitHub Actions.
+Automated publishing uses npm trusted publishing (OIDC) from GitHub Actions.
+The release job uses GitHub-hosted Ubuntu, Node 22, and explicitly installs
+npm 11.6.4: [trusted publishing](https://docs.npmjs.com/trusted-publishers/)
+requires npm >=11.5.1 and Node >=22.14.0. Node 22's bundled npm 10 cannot
+authenticate using OIDC, even with `id-token: write` and `--provenance`.
 
 Release flow:
 
 1. Merge or push changes to `main`.
 2. The `Publish And Release` workflow computes the next patch version from the latest `v*` tag.
-3. The workflow updates `package.json` and `package-lock.json`, commits the version bump back to `main`, and publishes the package to npm.
-4. The workflow creates and pushes the matching `v<version>` tag.
-5. The workflow creates the corresponding GitHub release.
+3. The workflow updates `package.json` and `package-lock.json`, creates a local version commit, and publishes the package to npm.
+4. It verifies the exact version's registry SHA-512 integrity against the local package, then pushes the version commit to `main`.
+5. The workflow creates and pushes the matching `v<version>` tag.
+6. The workflow creates the corresponding GitHub release.
 
-Because trusted publishing is enabled, no long-lived `NPM_TOKEN` secret is required for the GitHub Actions publish step.
+No long-lived `NPM_TOKEN` secret is required. A package maintainer must verify
+the npm package's **Settings > Trusted publishing** connection: GitHub user
+`wintermuted`, repository `jsonresume-theme-wintermuted`, workflow filename
+`publish-release.yml` (not its path), and no environment name (this job uses none).
+The connection must allow direct `npm publish`, not just staging. An unvalidated
+connection expires after two days; recreate it if expired. These private
+package-side settings cannot be verified or repaired in repository code.
+
+Only `main` runs the release job, including manual dispatches. Registry lookup
+errors fail explicitly; only HTTP 404 means unpublished. An existing version is
+skipped only when its SHA-512 integrity matches the local packed contents.
+After publication (or a matching skip), verification must succeed before the
+version commit, tag, or release is pushed. No credentials are tested with
+`npm whoami`, which does not validate OIDC permissions.
+
+After merging this repair, an authorized maintainer should verify the connection
+and observe the next `main` release. Do not rerun a failed historical run: it
+retains the old workflow. If publication succeeds but verification or a later
+push fails, inspect npm metadata and GitHub refs before manually dispatching the
+current workflow on `main`. Recovery can skip an identical published package;
+a different package at that immutable version fails rather than producing a
+misleading release. If the tag already exists but the GitHub release is missing,
+reconcile that specific release manually; a new dispatch computes the next patch.
+No live publication, tag/release mutation, or publishing rerun is needed for
+development validation. `npm test` covers offline registry failures, integrity
+mismatches, recovery, and the publication-before-marker ordering.
 
 ## Shared theme dependency updates
 

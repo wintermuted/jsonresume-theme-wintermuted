@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -32,6 +33,12 @@ jobs:
           node-version: 22
           cache: npm
           registry-url: https://registry.npmjs.org
+
+      - name: Install OIDC-capable npm
+        run: |
+          npm install --global npm@11.6.4
+          node --version
+          npm --version
 
       - name: Install dependencies
         run: npm ci
@@ -87,24 +94,20 @@ jobs:
           git commit -m "chore: bump version to ${VERSION#v} [skip ci]"
           echo "committed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Verify package version has not been published
+      - name: Check package publication
         id: preflight
         run: |
-          PKG_NAME=$(node -p "require('./package.json').name")
-          PKG_VERSION=$(node -p "require('./package.json').version")
-
-          if npm view "$PKG_NAME@$PKG_VERSION" version --registry=https://registry.npmjs.org > /dev/null 2>&1; then
-            echo "$PKG_NAME@$PKG_VERSION is already published."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
+          npm pack --dry-run --json --ignore-scripts > "$RUNNER_TEMP/release-pack.json"
+          node scripts/check-release-publication.mjs "$RUNNER_TEMP/release-pack.json" >> "$GITHUB_OUTPUT"
 
       - name: Publish to npm
         if: steps.preflight.outputs.publish == 'true'
         env:
           NODE_AUTH_TOKEN: ""
         run: npm publish --access public --provenance
+
+      - name: Verify published package before release markers
+        run: node scripts/check-release-publication.mjs "$RUNNER_TEMP/release-pack.json" --require-published
 
       - name: Push version commit to main
         if: steps.version_files.outputs.committed == 'true'
