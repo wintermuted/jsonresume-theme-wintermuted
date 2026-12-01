@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
+import handlebars from 'handlebars';
 import { render } from '../index.js';
 
 const resume = JSON.parse(fs.readFileSync(
@@ -70,16 +71,20 @@ test('both project categories render mixed, image-only, diagram-only and absent 
       images: ['mixed', 'images'].includes(media)
         ? [{ src: 'data:image/svg+xml,test', alt: 'Sample image', caption: 'Image caption' }] : [],
       diagrams: ['mixed', 'diagrams'].includes(media)
-        ? [{ definition: 'graph TD; A-->B;', title: 'Diagram caption' }] : [],
+        ? [{ definition: 'graph TD;\n  A-->B;', title: 'Diagram caption' }] : [],
     }))
   );
   const html = render({ ...resume, projects });
+  const projectMarkup = handlebars.compile('{{> projects}}')({ resume: { ...resume, projects } });
+  const definitions = [...projectMarkup.matchAll(/<pre class="wm-mermaid mermaid">([\s\S]*?)<\/pre>/g)];
+  assert.equal(definitions.length, 4);
+  for (const [, definition] of definitions) assert.equal(definition, 'graph TD;\n  A--&gt;B;');
   const galleries = [...html.matchAll(/<div class="wm-gallery project-gallery">([\s\S]*?)<\/div>/g)];
   assert.equal(galleries.length, 6);
   for (const [, gallery] of galleries) {
     if (!gallery.includes('project-diagram')) continue;
     assert.match(gallery, /class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram"/);
-    assert.match(gallery, /<pre class="wm-mermaid mermaid">graph TD; A--&gt;B;<\/pre>/);
+    assert.match(gallery, /<pre class="wm-mermaid mermaid">graph TD;\n\s+A--&gt;B;<\/pre>/);
     assert.match(gallery, /<figcaption>Diagram caption<\/figcaption>/);
   }
   assert.equal(galleries.filter(([, gallery]) => gallery.includes('project-diagram')).length, 4);
@@ -93,7 +98,7 @@ test('both project categories render mixed, image-only, diagram-only and absent 
       assert.ok(gallery.indexOf('project-screenshot') < gallery.indexOf('project-diagram'));
     }
   }
-  assert.match(html, /class="wm-gallery-lightbox-overlay lightbox-overlay"[^>]+role="dialog"/);
+  assert.match(html, /class="wm-gallery-lightbox-overlay wm-gallery-lightbox-viewer lightbox-overlay"[^>]+role="dialog"/);
   assert.match(html, /class="wm-gallery-lightbox-close lightbox-close"/);
   assert.match(html, /class="wm-gallery-lightbox-img lightbox-img"/);
 });
@@ -119,6 +124,7 @@ test('shared entries preserve category order, work-only role links and optional 
   assert.match(platform, /href="#role-northwind-labs-senior-software-engineer-0"/);
   assert.doesNotMatch(community, /Relevant Positions|role-projects-list/);
   for (const entry of [platform, community]) {
+    assert.match(entry, /class="wm-entry-header role-header"/);
     assert.match(entry, /href="https:\/\/example.com\/project"/);
     assert.match(entry, /Jan 2023\s*&ndash; Dec 2023/);
     assert.match(entry, /<p>Built &lt;carefully&gt;<\/p>/);
@@ -143,7 +149,6 @@ test('theme font and lightbox radii consume tokens from the embedded package', (
   for (const [selector, property, token] of [
     ['body', 'font-family', '--wm-font-sans'],
     ['.lightbox-img', 'border-radius', '--wm-radius-base'],
-    ['.lightbox-svg', 'border-radius', '--wm-radius-base'],
   ]) {
     const rule = localCss.slice(localCss.indexOf(`${selector} {`)).split('}')[0];
     assert.ok(rule.includes(`${property}: var(${token},`), `${selector} must consume ${token}`);

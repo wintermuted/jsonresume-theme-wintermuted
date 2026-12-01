@@ -21,6 +21,52 @@ npm install jsonresume-theme-wintermuted
 ```
 
 The shared `@wintermuted/ui-theme` package is installed automatically as a dependency of this theme.
+It is pinned to the official `2.2.1` GitHub release tarball, with its integrity
+recorded in `package-lock.json`. Installation requires access to GitHub release
+assets rather than npm registry metadata for this dependency. To upgrade it,
+select a versioned asset from the upstream release and regenerate the lockfile;
+do not use a local tarball path or a moving release URL.
+The automated dependency updater recognizes this pin for version comparisons;
+it still requires npm publication verification before proposing a newer registry
+version. It does not silently fall back to another source.
+
+### Shared presentation contracts
+
+The `ui-theme@2.2.1` release asset was retrieved and checked against its official
+SHA-256 digest:
+`d6fea52ca63cbc2c2f07a04f192f33ef7bda29029456528f03b94bbe04a56797`.
+The installed public CSS and packaged consumer guide, not unreleased upstream
+source, define the contracts consumed here:
+
+- Navigation uses `.wm-side-nav-nested`, its group/sublist/subitem/sublink/label
+  slots, and `.wm-side-nav-end` for the existing right-side setting.
+  Adjacent anchors supply `aria-expanded` and unique `aria-controls`; one link
+  supplies `aria-current="location"`. Scroll tracking and focus recovery before
+  automatic collapse remain resume-owned.
+- Project media uses `.wm-gallery-lightbox-viewer`, shared header/title/meta,
+  content/image/SVG, navigation/icon, close and status/caption/counter slots.
+  `.wm-active`, `aria-hidden` and direct-media `hidden` state are synchronized
+  by the local controller, which also owns focus trapping/return, background
+  inertness, keyboard navigation, scroll locking and Mermaid rendering.
+- Entry rows use `.wm-entry-header` from the public `layout.css` sheet, whose
+  other layout selectors are opt-in and do not match the resume shell. Local
+  `role-header` hooks retain heading margins and mobile layout; date typography,
+  helpers, nowrap and print policy are unchanged. Shared date/meta typography
+  is deliberately not applied.
+
+The nested navigation has brighter secondary labels/sublinks and shared CSS
+chevrons. The viewer intentionally has brighter wrapping metadata/captions,
+non-overlapping mobile controls and a full-stage, aspect-preserving SVG surface.
+Small local compatibility rules preserve the resume backdrop/image treatment,
+bound intrinsic media tracks and stretch the stage within its grid row, and
+make visibility immediate for reliable modal focus entry. Gallery captions can
+break unbroken references. Application spacing, sticky/mobile placement, print,
+summary/detail behavior, scrolling and Game of Life remain local.
+
+Heading permalinks and editorial labels remain local: neither
+`.wm-heading-anchor` nor `.wm-editorial-label` exists in the verified `2.2.1`
+artifact, and no newer official theme release was available at adoption time.
+Do not reference those APIs until a retrievable release is verified.
 
 For local development before publish:
 
@@ -99,6 +145,19 @@ them. The print button is observed via a `window.print` spy; print CSS is
 emulated and an A4 PDF retained as pagination evidence, **not** a PDF comparison
 or a test of the native print dialog.
 
+Additional behavioral cases cover nested-navigation expansion/current-location
+ARIA, unique controls, collapsed keyboard order, explicit hidden state, focus
+recovery and persisted end alignment; shared entry-header layout; and modal
+image/SVG navigation, focus/inert/scroll restoration, stage bounds and control
+separation. Directional navigation skips unrendered or invalid diagrams without
+changing direct-open rejection; screenshot preview labels fall back to visible
+captions when alternative text is empty or missing. Viewer image/SVG captures
+are retained as evidence, not baselines.
+On Windows, `npx playwright test --ignore-snapshots` exercises these assertions
+without comparing or rewriting the Linux baselines. It does not establish that
+the Linux visual gate passes: intentional visual changes require the CI
+capture/review procedure below before merging.
+
 `scripts/browser/server.mjs` renders the bundled Alex Winter sample directly,
 adding work/project keywords, a linked work project, languages/interests and an
 inline SVG image for representative tags and media. No production template,
@@ -107,10 +166,14 @@ context; persistence assertions reload within that context rather than seeding
 the expected UI state.
 
 Google Fonts CSS is replaced with an empty sheet: screenshots exercise the
-pinned Linux system-font fallback, not downloaded Inter. The external Mermaid
-module gets an initialization-only stub whose render method throws if invoked;
-the fixture contains no Mermaid diagrams. Other external requests and browser
-script errors fail. This does **not** verify CDN availability, real Mermaid,
+pinned Linux system-font fallback, not downloaded Inter. The default fixture
+contains no Mermaid diagrams. The additional `/?viewer` fixture uses long
+metadata/captions and deterministic SVGs supplied by a Mermaid-module stub to
+exercise dimension/viewBox normalization, containment and theme refresh.
+`/?viewer-feedback` additionally covers caption-based labels and consecutive
+unpreviewable diagrams between valid media in both navigation directions. This
+checks the consumer controller, not the real Mermaid renderer. Other external
+requests and browser script errors fail. This does **not** verify CDN availability, real Mermaid,
 remote project assets, Firefox/WebKit, physical phones, accessibility compliance,
 Game of Life, or animation timing. Decorative randomness is seeded without
 removing its DOM. Reduced motion is requested, and Playwright finishes CSS
@@ -131,6 +194,16 @@ subsequent strict comparison both passed (six cases, six matrix exclusions).
 The first proof-runner rejected the missing image correctly but then failed on
 its own wording check; that check was corrected to Playwright's observed error.
 The committed images must also pass an ordinary **no-capture** CI run.
+
+The six desktop navigation baselines (light/dark summary and detailed, plus
+focused left/right) were subsequently reviewed from
+[CI capture 46728598044](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46728598044)
+at `a0c2efb395b8f1725b944c4cc86a8efa9f76454e` on the same pinned renderer.
+Changes were confined to the intended shared navigation text spacing and
+chevrons at the configured visual threshold; all nine other baselines still
+passed unchanged. Only those six desktop candidates were committed. Capture,
+strict comparison and all failure probes passed with 24 behavioral cases and
+eight intentional matrix exclusions.
 
 `npm run test:browser` defaults to **no updates**, locally and in CI. Missing
 baselines fail without being written; changed screenshots fail at zero differing

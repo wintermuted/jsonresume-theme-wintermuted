@@ -1,5 +1,5 @@
 <div class="project-entry" id="project-{{slugify name}}">
-  <div class="role-header">
+  <div class="wm-entry-header role-header">
     <h4>
       {{#if url}}<a href="{{ url }}">{{ name }}</a>{{else}}{{ name }}{{/if}}
     </h4>
@@ -31,9 +31,9 @@
   <button class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{projectMetaSummary this}}}</span></button>
   <div class="detail-content">
     {{#if images.length}}
-    {{> project-gallery}}
+{{> project-gallery}}
     {{else if diagrams.length}}
-    {{> project-gallery}}
+{{> project-gallery}}
     {{/if}}
 
     {{#if highlights.length}}
