@@ -1,0 +1,151 @@
+# Development and browser testing
+
+[Back to README](../README.md)
+
+## Local preview
+
+The bundled `examples/resume.sample.json` payload lets you preview theme changes
+without publishing or npm linking. Install dependencies with `npm install`, then:
+
+```bash
+npm run preview:view
+```
+
+This renders `examples/preview.html`, ensures a server is available at
+`http://localhost:4175/`, and opens the preview page. An existing server on that
+port is reused.
+
+The individual steps are also available:
+
+| Script | Purpose |
+| --- | --- |
+| `npm run preview:render` | Render the sample using the local `index.js` renderer. |
+| `npm run preview:serve` | Serve the repository at `http://localhost:4175/`. |
+| `npm run preview:open` | Open `http://localhost:4175/examples/preview.html`. |
+
+Rerun `preview:render` after changing templates, helpers, or CSS.
+
+To try the unpublished theme from a separate consumer project:
+
+```bash
+npm install ../jsonresume-theme-wintermuted
+```
+
+## Browser regression gate
+
+**CI Build** runs the actual `render()` output with embedded shared/local CSS
+in Chromium using Playwright **1.58.2**, inside
+`mcr.microsoft.com/playwright:v1.58.2-noble` on an `ubuntu-24.04` runner.
+The workflow also pins that image's observed SHA-256 digest and Node 20.20.2.
+The npm/browser image versions must stay synchronized. This is a pinned
+Playwright/Ubuntu userspace, not a cross-platform screenshot promise; the hosted
+runner kernel/hardware and Actions implementations can still change.
+
+The bounded matrix is 1280 x 900 desktop and 390 x 844 mobile emulation, each
+with OS light/dark preference, at device scale 1, en-US and UTC. Fifteen committed
+images cover summary, expanded experience and detailed media in all four cases,
+plus focused/right desktop navigation and print from dark summary. Assertions
+check actual visibility, disclosure ARIA/classes and view reset, persisted theme
+and layout choices, section/subsection navigation, horizontal overflow, and
+print overrides. Screenshots complement these assertions rather than replacing
+them. The print button is observed via a `window.print` spy; print CSS is
+emulated and an A4 PDF retained as pagination evidence, **not** a PDF comparison
+or a test of the native print dialog.
+
+Additional behavioral cases cover nested-navigation expansion/current-location
+ARIA, unique controls, collapsed keyboard order, explicit hidden state, focus
+recovery and persisted end alignment; shared entry-header layout; and modal
+image/SVG navigation, focus/inert/scroll restoration, stage bounds and control
+separation. Directional navigation skips unrendered or invalid diagrams without
+changing direct-open rejection; screenshot preview labels fall back to visible
+captions when alternative text is empty or missing. Viewer image/SVG captures
+are retained as evidence, not baselines.
+
+On Windows, `npx playwright test --ignore-snapshots` exercises these assertions
+without comparing or rewriting the Linux baselines. It does not establish that
+the Linux visual gate passes: intentional visual changes require the CI
+capture/review procedure below before merging.
+
+### Fixtures and limitations
+
+`scripts/browser/server.mjs` renders the bundled Alex Winter sample directly,
+adding work/project keywords, a linked work project, languages/interests and an
+inline SVG image for representative tags and media. No production template,
+styles or package version are altered for tests. Each test gets a fresh browser
+context; persistence assertions reload within that context rather than seeding
+the expected UI state.
+
+Google Fonts CSS is replaced with an empty sheet: screenshots exercise the
+pinned Linux system-font fallback, not downloaded Inter. The default fixture
+contains no Mermaid diagrams. The additional `/?viewer` fixture uses long
+metadata/captions and deterministic SVGs supplied by a Mermaid-module stub to
+exercise dimension/viewBox normalization, containment and theme refresh.
+`/?viewer-feedback` additionally covers caption-based labels and consecutive
+unpreviewable diagrams between valid media in both navigation directions. This
+checks the consumer controller, not the real Mermaid renderer. Other external
+requests and browser script errors fail.
+
+This does **not** verify CDN availability, real Mermaid, remote project assets,
+Firefox/WebKit, physical phones, accessibility compliance, Game of Life, or
+animation timing. Decorative randomness is seeded without removing its DOM.
+Reduced motion is requested, and Playwright finishes CSS animations/transitions
+during screenshots; real scroll listeners and smooth navigation still execute.
+There are no broad element masks or visibility fixes. Full-page captures include
+the real fixed viewport-sized tile background: the change of background below
+the initial viewport is existing behavior. The print baseline also preserves
+existing dark shared accent tags rather than changing production CSS to make
+them white.
+
+### Reviewing and changing baselines
+
+`npm run test:browser` defaults to **no updates**, locally and in CI. Missing
+baselines fail without being written; changed screenshots fail at zero differing
+pixels after Playwright's per-pixel 0.2 color threshold. No retries are used.
+Never use a Windows/macOS run to bless the Linux baselines.
+
+For an intentional visual change:
+
+1. Manually dispatch **CI Build** on the branch with `capture_baselines=true`.
+   This captures **candidates**, then immediately reruns the no-update gate and
+   failure probes on the same platform.
+2. Download `browser-baseline-candidates` and review every affected PNG against
+   the intended change and old expected/actual/diff images.
+3. Commit only the reviewed files under `scripts/browser/baselines/`. Capture
+   never commits or approves them.
+4. Rerun normal CI with the input left false before merging. A capture-only run
+   does not establish that the committed baselines pass.
+
+Upgrading Playwright or the image requires the same explicit review; don't
+bulk-accept unexplained diffs.
+
+The `browser-results` artifact retains the HTML report, failed-test traces,
+expected/actual/diff PNGs, print PDF and platform/revision evidence for 14 days,
+including failed capture attempts. Open the downloaded HTML report with
+Playwright's `show-report` command; inspect traces with `show-trace`.
+
+`npm run test:browser:probes` deliberately changes heading size, disables a
+disclosure click, exposes print controls, and selects nonexistent baselines.
+It requires exactly one test failure at the intended assertion for each probe,
+and retains separate JSON/HTML/trace evidence. Probe failures are expected;
+a probe escaping the gate or failing for an unrelated reason fails the job.
+
+### Baseline review history
+
+The initial fifteen baselines were observed and visually reviewed from
+[CI capture 46321519427](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46321519427)
+at renderer/test revision `29c1b8c4445602807f453815d9e17a410292bf69`:
+Ubuntu 24.04.3 LTS, Node 20.20.2, Chromium 145.0.7632.6. Its capture and
+subsequent strict comparison both passed (six cases, six matrix exclusions).
+The first proof-runner rejected the missing image correctly but then failed on
+its own wording check; that check was corrected to Playwright's observed error.
+The committed images must also pass an ordinary **no-capture** CI run.
+
+The six desktop navigation baselines (light/dark summary and detailed, plus
+focused left/right) were subsequently reviewed from
+[CI capture 46728598044](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46728598044)
+at `a0c2efb395b8f1725b944c4cc86a8efa9f76454e` on the same pinned renderer.
+Changes were confined to the intended shared navigation text spacing and
+chevrons at the configured visual threshold; all nine other baselines still
+passed unchanged. Only those six desktop candidates were committed. Capture,
+strict comparison and all failure probes passed with 24 behavioral cases and
+eight intentional matrix exclusions.
