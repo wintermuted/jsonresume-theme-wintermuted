@@ -189,6 +189,10 @@ test('workflow reserves source, publishes the exact archive via OIDC and verifie
   assert.match(workflow, /npm pack --json --ignore-scripts --pack-destination "\$RUNNER_TEMP"/);
   assert.match(workflow, /npm publish "\$RELEASE_TARBALL" --ignore-scripts --access public --provenance --registry=https:\/\/registry\.npmjs\.org/);
   assert.match(workflow, /--verify-tag/);
+  assert.match(workflow, /gh release list --limit 1000 --json tagName,isDraft,isPrerelease/);
+  assert.match(workflow, /LATEST=\$\(node scripts\/prepare-release\.mjs --latest-for-release "\$TAG" "\$RUNNER_TEMP\/releases\.json"\)/);
+  assert.match(workflow, /--latest="\$LATEST"/);
+  assert.doesNotMatch(workflow, /--latest\s*(?:\r?\n|$)/);
   const steps = ['Test release and theme behavior', 'Reserve release version and source',
     'Pack exact release artifact and check publication', 'Publish to npm',
     'Verify published package before GitHub release', 'Create GitHub release'];

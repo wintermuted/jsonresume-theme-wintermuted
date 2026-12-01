@@ -77,13 +77,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          gh release list --limit 1000 --json tagName > "$RUNNER_TEMP/releases.json"
+          gh release list --limit 1000 --json tagName,isDraft,isPrerelease > "$RUNNER_TEMP/releases.json"
           if jq -e --arg tag "$TAG" 'any(.[]; .tagName == $tag)' "$RUNNER_TEMP/releases.json" > /dev/null; then
             echo "Verified release $TAG already exists; skipping."
             exit 0
           fi
+          LATEST=$(node scripts/prepare-release.mjs --latest-for-release "$TAG" "$RUNNER_TEMP/releases.json")
           gh release create "$TAG" \
             --verify-tag \
             --title "$TAG" \
             --generate-notes \
-            --latest
+            --latest="$LATEST"

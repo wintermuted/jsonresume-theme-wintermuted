@@ -41,6 +41,19 @@ export function selectRelease(version, tags, headTags, versions) {
   return { tag: `v${next}`, version: next, reserved: false };
 }
 
+export function shouldMarkLatest(version, releases, versions) {
+  parseVersion(version);
+  if (!Array.isArray(releases) || releases.some(release => !release
+      || typeof release.tagName !== 'string' || typeof release.isDraft !== 'boolean'
+      || typeof release.isPrerelease !== 'boolean')) {
+    throw new Error('Invalid GitHub release metadata.');
+  }
+  const released = releases.filter(release => !release.isDraft && !release.isPrerelease)
+    .map(release => release.tagName.startsWith('v') ? release.tagName.slice(1) : '')
+    .filter(version => stableVersion.test(version));
+  return [...released, ...versions].every(other => compareVersions(version, other) >= 0);
+}
+
 export async function prepareRelease({ cwd = process.cwd(), fetchMetadata = fetch } = {}) {
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
   if (git('status', '--porcelain')) throw new Error('Release checkout must be clean.');
@@ -56,7 +69,13 @@ export async function prepareRelease({ cwd = process.cwd(), fetchMetadata = fetc
   const lines = text => text ? text.split(/\r?\n/) : [];
   const release = selectRelease(manifest.version, lines(git('tag', '--list')),
     lines(git('tag', '--points-at', 'HEAD')), versions);
-  if (release.reserved) return release;
+  if (release.reserved) {
+    const remoteHead = git('ls-remote', '--exit-code', 'origin', 'refs/heads/main').split(/\s+/)[0];
+    if (remoteHead !== git('rev-parse', 'HEAD')) {
+      throw new Error('Remote main advanced; refusing stale reservation recovery. Dispatch current main again.');
+    }
+    return release;
+  }
 
   manifest.version = lock.version = lock.packages[''].version = release.version;
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
@@ -73,6 +92,15 @@ export async function prepareRelease({ cwd = process.cwd(), fetchMetadata = fetc
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const release = await prepareRelease();
-  console.log(`tag=${release.tag}`);
+  const [, , mode, tag, releasesPath] = process.argv;
+  if (mode === '--latest-for-release' && tag?.startsWith('v') && releasesPath && process.argv.length === 5) {
+    const { name } = JSON.parse(readFileSync('package.json', 'utf8'));
+    console.log(shouldMarkLatest(tag.slice(1), JSON.parse(readFileSync(releasesPath, 'utf8')),
+      await publishedVersions(name)));
+  } else if (mode === undefined) {
+    const release = await prepareRelease();
+    console.log(`tag=${release.tag}`);
+  } else {
+    throw new Error('Usage: node scripts/prepare-release.mjs [--latest-for-release <tag> <releases.json>]');
+  }
 }

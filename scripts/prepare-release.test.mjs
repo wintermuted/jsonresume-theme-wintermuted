@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { prepareRelease, publishedVersions, selectRelease } from './prepare-release.mjs';
+import { prepareRelease, publishedVersions, selectRelease, shouldMarkLatest } from './prepare-release.mjs';
 
 const name = 'jsonresume-theme-wintermuted';
 const registry = (versions = ['0.1.0', '0.1.5']) => async () => ({
@@ -45,6 +46,51 @@ test('recovery reuses exact head reservations, but never rolls latest back to an
   assert.equal(selectRelease('0.1.6', ['v0.1.6'], ['v0.1.6'], ['0.1.6', '0.1.7']).reserved, true);
   assert.equal(selectRelease('0.1.6', ['v0.1.6'], [], ['0.1.6']).version, '0.1.7');
   assert.throws(() => selectRelease('0.1.6', ['v0.1.6'], ['v0.1.6'], ['0.1.7']), /older than npm/);
+});
+
+test('older recovery never takes Latest from newer npm or published GitHub versions', () => {
+  const release = (tagName, flags = {}) => ({ tagName, isDraft: false, isPrerelease: false, ...flags });
+  assert.equal(shouldMarkLatest('0.1.6', [release('v0.1.7')], ['0.1.6']), false);
+  assert.equal(shouldMarkLatest('0.1.6', [release('v0.1.5')], ['0.1.6', '0.1.7']), false);
+  assert.equal(shouldMarkLatest('0.1.10', [release('v0.1.9')], ['0.1.10']), true);
+  assert.equal(shouldMarkLatest('0.1.6', [], ['0.1.6']), true);
+  assert.equal(shouldMarkLatest('0.1.6', [
+    release('v1.0.0', { isDraft: true }), release('v2.0.0', { isPrerelease: true }),
+    release('v3.0.0-beta.1'), release('other-release'),
+  ], ['0.1.6']), true);
+  for (const releases of [null, {}, [null], [{ tagName: 'v0.1.7' }]]) {
+    assert.throws(() => shouldMarkLatest('0.1.6', releases, []), /Invalid GitHub release metadata/);
+  }
+});
+
+test('workflow latest CLI emits false for older recovery and fails closed on registry errors', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'release-latest-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(join(cwd, 'package.json'), JSON.stringify({ name }));
+  const releasesPath = join(cwd, 'releases.json');
+  const script = fileURLToPath(new URL('./prepare-release.mjs', import.meta.url));
+  for (const [status, releases, versions, expected] of [
+    [200, [{ tagName: 'v0.1.7', isDraft: false, isPrerelease: false }], ['0.1.6'], 'false'],
+    [200, [], ['0.1.6', '0.1.7'], 'false'],
+    [200, [], ['0.1.6'], 'true'],
+    [503, [], [], null],
+  ]) {
+    writeFileSync(releasesPath, JSON.stringify(releases));
+    const metadata = { name, versions: Object.fromEntries(versions.map(version => [version, {}])) };
+    const preload = `globalThis.fetch = async () => new Response(${JSON.stringify(JSON.stringify(metadata))}, {status: ${status}});`;
+    const result = spawnSync(process.execPath, [
+      '--import', `data:text/javascript,${encodeURIComponent(preload)}`, script,
+      '--latest-for-release', 'v0.1.6', releasesPath,
+    ], { cwd, encoding: 'utf8' });
+    if (expected === null) {
+      assert.notEqual(result.status, 0);
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, /lookup failed/);
+    } else {
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.trim(), expected);
+    }
+  }
 });
 
 function fixture(t) {
@@ -120,6 +166,28 @@ test('a concurrent main push rejects both release refs before publication can ru
   } }), /git push/);
   assert.equal(gitAt(remote, 'rev-parse', 'main'), gitAt(concurrent, 'rev-parse', 'HEAD'));
   assert.equal(gitAt(remote, 'tag', '--list', 'v0.1.6'), '');
+});
+
+test('recovery refuses a reservation if remote main advances during registry lookup', async t => {
+  const { root, remote, cwd, git, gitAt } = fixture(t);
+  await prepareRelease({ cwd, fetchMetadata: registry() });
+  const reserved = git('rev-parse', 'HEAD');
+  const concurrent = join(root, 'concurrent');
+  gitAt(root, 'clone', remote, concurrent);
+  gitAt(concurrent, 'config', 'user.name', 'Concurrent Test');
+  gitAt(concurrent, 'config', 'user.email', 'concurrent@example.test');
+  writeFileSync(join(concurrent, 'new.txt'), 'New main change\n');
+  gitAt(concurrent, 'add', '.');
+  gitAt(concurrent, 'commit', '-m', 'Concurrent source change during recovery');
+  await assert.rejects(prepareRelease({ cwd, fetchMetadata: async () => {
+    gitAt(concurrent, 'push', 'origin', 'main');
+    return registry(['0.1.6'])();
+  } }), /Remote main advanced; refusing stale reservation recovery/);
+  assert.equal(gitAt(remote, 'rev-parse', 'main'), gitAt(concurrent, 'rev-parse', 'HEAD'));
+  assert.equal(gitAt(remote, 'rev-parse', 'v0.1.6'), reserved);
+  assert.equal(git('rev-parse', 'HEAD'), reserved);
+  assert.equal(git('status', '--porcelain'), '');
+  assert.equal(gitAt(remote, 'tag', '--list', 'v0.1.7'), '');
 });
 
 test('dirty checkouts, registry failures and inconsistent lock roots never change remote refs', async t => {

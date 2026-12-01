@@ -323,7 +323,7 @@ Release flow:
 3. It reads stable versions directly from `registry.npmjs.org` and canonical `v<major.minor.patch>` tags. It selects the next patch above both, or an explicit higher `package.json` version. With neither tags nor published versions, the baseline is `0.1.0`. Prereleases and unrelated tags are ignored.
 4. It updates `package.json` and both lockfile root versions, commits them, and atomically pushes `main` and the matching tag **before** publication. The tag reserves immutable source; it is not proof of npm publication. A concurrent `main` update rejects both pushes and stops publishing; a fresh dispatch then includes the newer source. The bot's `[skip ci]` commit uses `GITHUB_TOKEN` and does not recursively trigger publishing.
 5. It packs one real tarball with lifecycle scripts disabled, checks its exact version and SHA-512 integrity on npm, and publishes that same tarball using OIDC.
-6. Only after the public registry reports identical package contents does it create the GitHub release. An existing release is left intact.
+6. Only after the public registry reports identical package contents does it create the GitHub release. It compares the version with fresh npm metadata and published stable GitHub releases, using `--latest=false` for an older recovered version so Latest never moves backwards. Drafts, prereleases and unrelated tags do not participate. An existing release is left intact.
 
 No long-lived `NPM_TOKEN` secret is required. A package maintainer must verify
 the npm package's **Settings > Trusted publishing** connection: GitHub user
@@ -378,7 +378,8 @@ ensures the artifact checked is the artifact actually submitted.
 Do not rerun a failed historical run: it retains the old workflow.
 If publication, verification, or GitHub release creation fails, manually dispatch
 the current workflow on `main`. If `HEAD` is still the reserved tag's commit,
-recovery uses that same version: it publishes if absent, skips an identical
+recovery checks live remote `main` still equals `HEAD`, then uses that same
+version: it publishes if absent, skips an identical
 published tarball, and completes a missing GitHub release without another bump.
 Changed source on `main` gets a new patch above every reservation and published
 stable version instead. A reservation missing from npm but older than an already
@@ -392,7 +393,8 @@ each intermediate commit individually.
 No live publication, tag/release mutation, or publishing rerun is needed for
 development validation. `npm test` covers offline registry failures, integrity
 mismatches, numeric registry-aware selection, local-bare-repository atomic pushes,
-concurrent source changes, clean-clone recovery and workflow step ordering.
+concurrent source changes during new reservation and recovery, clean-clone
+recovery, monotonic Latest selection and workflow step ordering.
 
 ## Shared theme dependency updates
 
