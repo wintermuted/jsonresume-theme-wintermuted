@@ -230,6 +230,17 @@ passed unchanged. Only those six desktop candidates were committed. Capture,
 strict comparison and all failure probes passed with 24 behavioral cases and
 eight intentional matrix exclusions.
 
+All fifteen heading/editorial-label baselines were then reviewed from
+[CI capture 46763845641](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46763845641)
+at `cad599ea6d874a807f02c73f8920213a8565c3b5`, again on Ubuntu 24.04.3,
+Node 20.20.2 and Chromium 145.0.7632.6. Old/new comparisons covered summary,
+expanded experience, detailed, focused left/right and dark-to-print output.
+The visible inside-gutter markers, larger/brighter wrapping editorial labels
+and resulting vertical reflow were intentional; print retained hidden markers,
+no gutter and light label text. Capture and strict comparison each passed
+32 cases with eight intentional exclusions, and all four failure probes passed.
+Only those reviewed Linux PNGs were copied; comparison settings were unchanged.
+
 `npm run test:browser` defaults to **no updates**, locally and in CI. Missing
 baselines fail without being written; changed screenshots fail at zero differing
 pixels after Playwright's per-pixel 0.2 color threshold. No retries are used.
