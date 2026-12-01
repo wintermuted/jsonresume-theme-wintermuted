@@ -41,7 +41,7 @@
 
       {{#projectsForRole ../name startDate endDate @root.resume.projects}}
       <div class="role-projects">
-        <span class="role-projects-label">Key Projects</span>
+        <span class="wm-editorial-label role-projects-label">Key Projects</span>
         <ul class="role-projects-list">
           {{#each this}}
           <li class="wm-tag-accent"><a href="#project-{{slugify name}}" class="project-ref">{{ name }}</a></li>
@@ -52,7 +52,7 @@
 
       {{#if keywords.length}}
       <div class="role-skills">
-        <span class="role-projects-label">Skills</span>
+        <span class="wm-editorial-label role-projects-label">Skills</span>
         <ul class="keywords">
           {{#each keywords}}
           <li class="wm-tag">{{ this }}</li>

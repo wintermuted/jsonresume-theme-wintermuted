@@ -629,7 +629,7 @@
         (function () {
           function addAnchor(heading, id, scrollTarget) {
             var a = document.createElement('a');
-            a.className = 'heading-anchor';
+            a.className = 'wm-heading-anchor';
             a.href = '#' + id;
             a.textContent = '#';
             a.setAttribute('aria-label', 'Link to ' + heading.textContent.trim());
@@ -638,6 +638,7 @@
               history.replaceState(null, '', '#' + id);
               scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
+            heading.classList.add('wm-heading');
             heading.insertBefore(a, heading.firstChild);
           }
 
@@ -923,7 +924,7 @@
         function getHeadingTextWithoutAnchor(heading) {
           if (!heading) return '';
           var clone = heading.cloneNode(true);
-          clone.querySelectorAll('.heading-anchor').forEach(function (anchor) {
+          clone.querySelectorAll('.wm-heading-anchor').forEach(function (anchor) {
             anchor.remove();
           });
           return clone.textContent.trim();

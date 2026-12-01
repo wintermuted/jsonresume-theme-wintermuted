@@ -61,6 +61,14 @@ changing direct-open rejection; screenshot preview labels fall back to visible
 captions when alternative text is empty or missing. Viewer image/SVG captures
 are retained as evidence, not baselines.
 
+Typography cases additionally check direct-child permalink semantics/targets,
+accessible names, native keyboard activation/focus, replace-history URLs,
+fragment reload, sticky placement, wrapping and inside-gutter bounds at 320px
+in LTR/RTL, forced-color focus, editorial typography and light-print visibility.
+The label/heading adoption intentionally changes screen and print captures;
+existing Linux baselines must be captured and reviewed in the pinned CI
+environment before merging, never regenerated on Windows.
+
 On Windows, `npx playwright test --ignore-snapshots` exercises these assertions
 without comparing or rewriting the Linux baselines. It does not establish that
 the Linux visual gate passes: intentional visual changes require the CI
@@ -149,3 +157,14 @@ chevrons at the configured visual threshold; all nine other baselines still
 passed unchanged. Only those six desktop candidates were committed. Capture,
 strict comparison and all failure probes passed with 24 behavioral cases and
 eight intentional matrix exclusions.
+
+All fifteen heading/editorial-label baselines were then reviewed from
+[CI capture 46763845641](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46763845641)
+at `cad599ea6d874a807f02c73f8920213a8565c3b5`, again on Ubuntu 24.04.3,
+Node 20.20.2 and Chromium 145.0.7632.6. Old/new comparisons covered summary,
+expanded experience, detailed, focused left/right and dark-to-print output.
+The visible inside-gutter markers, larger/brighter wrapping editorial labels
+and resulting vertical reflow were intentional; print retained hidden markers,
+no gutter and light label text. Capture and strict comparison each passed
+32 cases with eight intentional exclusions, and all four failure probes passed.
+Only those reviewed Linux PNGs were copied; comparison settings were unchanged.
