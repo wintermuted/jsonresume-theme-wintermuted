@@ -1012,6 +1012,12 @@
           return true;
         }
 
+        function moveItem(step) {
+          for (var index = currentIndex + step; index >= 0 && index < items.length; index += step) {
+            if (showItem(index)) return;
+          }
+        }
+
         function openLightbox(index) {
           if (!showItem(index)) return;
           returnFocus = items[index];
@@ -1036,8 +1042,12 @@
         items.forEach(function (el, i) {
           el.tabIndex = 0;
           el.setAttribute('role', 'button');
-          var media = el.querySelector('img, figcaption');
-          el.setAttribute('aria-label', 'Preview ' + (media ? media.alt || media.textContent : 'diagram'));
+          var thumbnail = el.querySelector('img');
+          var figcaption = el.querySelector('figcaption');
+          var label = (thumbnail ? thumbnail.alt.trim() : '') ||
+            (figcaption ? figcaption.textContent.trim() : '') ||
+            (thumbnail ? 'image' : 'diagram');
+          el.setAttribute('aria-label', 'Preview ' + label);
           el.addEventListener('click', function () {
             openLightbox(i);
           });
@@ -1051,12 +1061,12 @@
 
         prevBtn.addEventListener('click', function (e) {
           e.stopPropagation();
-          if (currentIndex > 0) showItem(currentIndex - 1);
+          moveItem(-1);
         });
 
         nextBtn.addEventListener('click', function (e) {
           e.stopPropagation();
-          if (currentIndex < items.length - 1) showItem(currentIndex + 1);
+          moveItem(1);
         });
 
         overlay.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
@@ -1068,8 +1078,7 @@
           if (e.key === 'Escape') closeLightbox();
           if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault();
-            var nextIndex = currentIndex + (e.key === 'ArrowLeft' ? -1 : 1);
-            if (nextIndex >= 0 && nextIndex < items.length) showItem(nextIndex);
+            moveItem(e.key === 'ArrowLeft' ? -1 : 1);
           }
           if (e.key === 'Tab') {
             var buttons = Array.from(overlay.querySelectorAll('button:not(:disabled):not([hidden])'));

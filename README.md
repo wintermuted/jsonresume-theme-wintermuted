@@ -149,7 +149,10 @@ Additional behavioral cases cover nested-navigation expansion/current-location
 ARIA, unique controls, collapsed keyboard order, explicit hidden state, focus
 recovery and persisted end alignment; shared entry-header layout; and modal
 image/SVG navigation, focus/inert/scroll restoration, stage bounds and control
-separation. Viewer image/SVG captures are retained as evidence, not baselines.
+separation. Directional navigation skips unrendered or invalid diagrams without
+changing direct-open rejection; screenshot preview labels fall back to visible
+captions when alternative text is empty or missing. Viewer image/SVG captures
+are retained as evidence, not baselines.
 On Windows, `npx playwright test --ignore-snapshots` exercises these assertions
 without comparing or rewriting the Linux baselines. It does not establish that
 the Linux visual gate passes: intentional navigation changes still require the
@@ -166,7 +169,9 @@ Google Fonts CSS is replaced with an empty sheet: screenshots exercise the
 pinned Linux system-font fallback, not downloaded Inter. The default fixture
 contains no Mermaid diagrams. The additional `/?viewer` fixture uses long
 metadata/captions and deterministic SVGs supplied by a Mermaid-module stub to
-exercise dimension/viewBox normalization, containment and theme refresh. This
+exercise dimension/viewBox normalization, containment and theme refresh.
+`/?viewer-feedback` additionally covers caption-based labels and consecutive
+unpreviewable diagrams between valid media in both navigation directions. This
 checks the consumer controller, not the real Mermaid renderer. Other external
 requests and browser script errors fail. This does **not** verify CDN availability, real Mermaid,
 remote project assets, Firefox/WebKit, physical phones, accessibility compliance,

@@ -33,6 +33,15 @@ viewerResume.projects[0].diagrams = [
   { definition: 'graph TD; dimensions-->B;', title: 'Dimension-only diagram' },
 ];
 const viewerHtml = render(viewerResume);
+const feedbackResume = structuredClone(viewerResume);
+feedbackResume.projects[0].images = [
+  { ...viewerResume.projects[0].images[0], alt: '', caption: 'Empty-alt screenshot caption' },
+  { src: viewerResume.projects[0].images[0].src, caption: 'Missing-alt screenshot caption' },
+];
+feedbackResume.projects[0].diagrams.push(
+  { definition: 'graph TD; A-->B;', title: 'Final valid diagram' }
+);
+const feedbackHtml = render(feedbackResume);
 http.createServer((request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1:4176');
   if (url.pathname !== '/') {
@@ -40,5 +49,6 @@ http.createServer((request, response) => {
     return;
   }
   response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-    .end(url.searchParams.has('viewer') ? viewerHtml : html);
+    .end(url.searchParams.has('viewer-feedback') ? feedbackHtml :
+      url.searchParams.has('viewer') ? viewerHtml : html);
 }).listen(4176, '127.0.0.1');

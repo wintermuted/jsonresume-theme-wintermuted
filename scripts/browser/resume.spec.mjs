@@ -352,6 +352,54 @@ test('shared viewer contains image and SVG media and retains modal keyboard beha
   await noOverflow(page);
 });
 
+test('viewer skips failed diagrams in either direction and labels screenshots from captions', async ({ page }) => {
+  await page.goto('/?viewer-feedback');
+  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  const first = page.getByRole('button', { name: 'Preview Empty-alt screenshot caption', exact: true });
+  const second = page.getByRole('button', { name: 'Preview Missing-alt screenshot caption', exact: true });
+  await expect(first).toHaveCount(1);
+  await expect(second).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Preview Local layout fixture', exact: true })).toHaveCount(0);
+  const diagrams = page.locator('.project-diagram');
+  await expect(diagrams.locator('svg')).toHaveCount(3);
+  await diagrams.nth(0).locator('svg').evaluate(element => element.remove());
+  await diagrams.nth(1).locator('svg').evaluate(element => {
+    element.removeAttribute('viewBox');
+    element.removeAttribute('width');
+    element.removeAttribute('height');
+  });
+  const dialog = page.getByRole('dialog', { name: 'Image preview' });
+  const counter = dialog.locator('.wm-gallery-lightbox-counter');
+  const close = dialog.getByRole('button', { name: 'Close preview' });
+  const previous = dialog.getByRole('button', { name: 'Previous image' });
+  const next = dialog.getByRole('button', { name: 'Next image' });
+  for (const diagram of [diagrams.nth(0), diagrams.nth(1)]) {
+    await diagram.click();
+    await expect(dialog).toBeHidden();
+  }
+  await second.click();
+  await expect(counter).toHaveText('2 / 5');
+  await next.click();
+  await expect(counter).toHaveText('5 / 5');
+  await expect(dialog.locator('.wm-gallery-lightbox-caption')).toHaveText('Final valid diagram');
+  await expect(close).toBeFocused();
+  await previous.click();
+  await expect(counter).toHaveText('2 / 5');
+  await expect(dialog.locator('.lightbox-img')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(counter).toHaveText('5 / 5');
+  await page.keyboard.press('ArrowLeft');
+  await expect(counter).toHaveText('2 / 5');
+  await page.keyboard.press('ArrowLeft');
+  await expect(counter).toHaveText('1 / 5');
+  await page.keyboard.press('ArrowLeft');
+  await expect(counter).toHaveText('1 / 5');
+  await close.click();
+  await expect(second).toBeFocused();
+  await first.click();
+  await expect(dialog.locator('.wm-gallery-lightbox-caption')).toHaveText('Empty-alt screenshot caption');
+});
+
 test('entry header layout reuses shared flex rules without adopting metadata typography', async ({ page }, testInfo) => {
   const headers = page.locator('.role-header');
   for (const header of await headers.all()) {
