@@ -105,6 +105,7 @@ test('selection embeds complete public sheets in original order ahead of unchang
     'styles/tokens.css', 'styles/base.css', 'styles/components/button.css',
     'styles/components/tag.css', 'styles/components/list.css',
     'styles/components/separator.css', 'styles/components/side-nav.css',
+    'styles/components/layout.css',
     'styles/components/gallery.css',
   ];
   const expected = sheets.map(sheet =>
@@ -115,8 +116,8 @@ test('selection embeds complete public sheets in original order ahead of unchang
   const embedded = html.match(/<style>([\s\S]*?)<\/style>/)[1];
   assert.equal(embedded, `${expected}\n${fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8')}`);
   assert.doesNotMatch(embedded, /@import|\.wm-card\b|\.wm-modal-overlay\b|\.wm-toast\b/);
-  for (const name of [...embedded.matchAll(/var\((--wm-[\w-]+)/g)].map(match => match[1])) {
-    assert.ok(expected.includes(`${name}:`), `Missing token ${name}`);
+  for (const [, name, fallback] of embedded.matchAll(/var\((--wm-[\w-]+)(\s*,)?/g)) {
+    assert.ok(expected.includes(`${name}:`) || fallback, `Missing token or fallback for ${name}`);
   }
   assert.match(embedded, /\[data-theme="dark"\]/);
   assert.match(embedded, /::selection/);

@@ -7,7 +7,7 @@
   <h3 class="projects-subheading">Work-Related Projects</h3>
   {{#each workProjects}}
   <div class="project-entry" id="project-{{slugify name}}">
-    <div class="role-header">
+    <div class="wm-entry-header role-header">
       <h4>
         {{#if url}}<a href="{{ url }}">{{ name }}</a>{{else}}{{ name }}{{/if}}
       </h4>
@@ -90,7 +90,7 @@
   <h3 class="projects-subheading">Open Source Projects</h3>
   {{#each openSourceProjects}}
   <div class="project-entry" id="project-{{slugify name}}">
-    <div class="role-header">
+    <div class="wm-entry-header role-header">
       <h4>
         {{#if url}}<a href="{{ url }}">{{ name }}</a>{{else}}{{ name }}{{/if}}
       </h4>
@@ -157,21 +157,25 @@
 </section>
 
 <!-- Lightbox overlay for project screenshots -->
-<div class="wm-gallery-lightbox-overlay lightbox-overlay" id="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image preview">
-  <div class="lightbox-header" id="lightbox-header">
-    <span class="lightbox-project-name" id="lightbox-project-name"></span>
-    <span class="lightbox-project-date" id="lightbox-project-date"></span>
+<div class="wm-gallery-lightbox-overlay wm-gallery-lightbox-viewer lightbox-overlay" id="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image preview" aria-hidden="true">
+  <div class="wm-gallery-lightbox-header" id="lightbox-header">
+    <span class="wm-gallery-lightbox-title" id="lightbox-project-name"></span>
+    <span class="wm-gallery-lightbox-meta" id="lightbox-project-date"></span>
   </div>
-  <button class="wm-gallery-lightbox-close lightbox-close" aria-label="Close preview">&times;</button>
-  <button class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous image">
-    <span class="lightbox-nav-icon lightbox-nav-icon--prev" aria-hidden="true"></span>
+  <button class="wm-gallery-lightbox-close lightbox-close" type="button" aria-label="Close preview">&times;</button>
+  <button class="wm-gallery-lightbox-nav wm-gallery-lightbox-nav-prev" id="lightbox-prev" type="button" aria-label="Previous image">
+    <span class="wm-gallery-lightbox-nav-icon" aria-hidden="true"></span>
   </button>
-  <button class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next image">
-    <span class="lightbox-nav-icon lightbox-nav-icon--next" aria-hidden="true"></span>
+  <button class="wm-gallery-lightbox-nav wm-gallery-lightbox-nav-next" id="lightbox-next" type="button" aria-label="Next image">
+    <span class="wm-gallery-lightbox-nav-icon" aria-hidden="true"></span>
   </button>
-  <img class="wm-gallery-lightbox-img lightbox-img" id="lightbox-img" src="" alt="" />
-  <div class="lightbox-svg" id="lightbox-svg"></div>
-  <p class="lightbox-caption" id="lightbox-caption"></p>
-  <span class="lightbox-counter" id="lightbox-counter"></span>
+  <div class="wm-gallery-lightbox-content">
+    <img class="wm-gallery-lightbox-img lightbox-img" id="lightbox-img" alt="" hidden />
+    <div class="wm-gallery-lightbox-svg lightbox-svg" id="lightbox-svg" hidden></div>
+  </div>
+  <div class="wm-gallery-lightbox-status" aria-live="polite" aria-atomic="true">
+    <p class="wm-gallery-lightbox-caption" id="lightbox-caption" hidden></p>
+    <span class="wm-gallery-lightbox-counter" id="lightbox-counter"></span>
+  </div>
 </div>
 {{/if}}

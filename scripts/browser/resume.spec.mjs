@@ -13,7 +13,16 @@ test.beforeEach(async ({ page }) => {
     if (url.href === 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs') {
       return route.fulfill({
         contentType: 'text/javascript',
-        body: 'export default { initialize() {}, async render() { throw new Error("Mermaid rendering is outside this fixture"); } };',
+        body: `export default {
+          initialize(options) { window.__fixtureMermaidTheme = options.theme; },
+          async render(_id, source) {
+            window.__fixtureRenderCount = (window.__fixtureRenderCount || 0) + 1;
+            const dimensions = source.includes('dimensions') ? 'width="800" height="500"' : 'viewBox="0 0 800 500"';
+            return { svg: '<svg xmlns="http://www.w3.org/2000/svg" ' + dimensions +
+              ' style="max-width:50px;width:50px;height:20px"><rect width="800" height="500" fill="#64748b"/>' +
+              '<text x="50" y="100">Diagram fixture</text></svg>' };
+          }
+        };`,
       });
     }
     unexpectedRequests.push(url.href);
@@ -176,7 +185,7 @@ test('shared lists, separators and media retain resume styling and lightbox beha
   await expect(dialog).toHaveClass(/wm-gallery-lightbox-overlay/);
   await expect(dialog).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.85)');
   await expect(dialog.locator('.lightbox-img')).toHaveAttribute('alt', 'Local layout fixture');
-  await expect(dialog.locator('.lightbox-caption')).toHaveText('Deterministic inline media fixture');
+  await expect(dialog.locator('.wm-gallery-lightbox-caption')).toHaveText('Deterministic inline media fixture');
   await expect(dialog.getByRole('button', { name: 'Previous image' })).toBeHidden();
   await expect(dialog.getByRole('button', { name: 'Next image' })).toBeHidden();
   await page.keyboard.press('Escape');
@@ -191,6 +200,218 @@ test('shared lists, separators and media retain resume styling and lightbox beha
   expect(await list.locator('li').first().evaluate(li => getComputedStyle(li, '::before').backgroundColor))
     .toBe('rgb(0, 0, 0)');
   await expect(dialog).toBeHidden();
+});
+
+test('nested navigation consumes expansion, current location and end alignment contracts', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('desktop'), 'Sidebar is intentionally hidden on mobile');
+  const nav = page.locator('#side-nav');
+  const list = nav.locator(':scope > ul');
+  const experience = nav.locator('a[href="#experience"]');
+  const company = nav.locator('a[href="#company-northwind-labs"]');
+  await expect(list).toHaveClass(/wm-side-nav-nested/);
+  const controls = await nav.locator('a[aria-controls]').evaluateAll(links => links.map(link => ({
+    id: link.getAttribute('aria-controls'),
+    adjacent: link.nextElementSibling.id === link.getAttribute('aria-controls'),
+  })));
+  expect(new Set(controls.map(control => control.id)).size).toBe(controls.length);
+  expect(controls.every(control => control.adjacent)).toBe(true);
+  await expect(experience).toHaveAttribute('aria-expanded', 'false');
+  await expect(company).toBeHidden();
+  await experience.focus();
+  await page.keyboard.press('Tab');
+  await expect(nav.locator('a[href="#projects"]')).toBeFocused();
+  await experience.focus();
+  await page.keyboard.press('Enter');
+  await expect(experience).toHaveAttribute('aria-expanded', 'true');
+  await expect(company).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(company).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(company).toHaveAttribute('aria-current', 'location');
+  await expect(nav.locator('[aria-current]')).toHaveCount(1);
+  const sublist = nav.locator('#' + await experience.getAttribute('aria-controls'));
+  await sublist.evaluate(element => { element.hidden = true; });
+  await expect(company).toBeHidden();
+  await sublist.evaluate(element => { element.hidden = false; });
+  await company.focus();
+  await page.locator('#skills').evaluate(element => element.scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await expect(experience).toHaveAttribute('aria-expanded', 'false');
+  await expect(experience).toBeFocused();
+  await expect(company).toBeHidden();
+  await expect(nav.locator('[aria-current]')).toHaveCount(1);
+  await top(page);
+  await page.getByRole('button', { name: 'Toggle nav position' }).click();
+  await expect(list).toHaveClass(/wm-side-nav-end/);
+  await expect(company).toHaveCSS('text-align', 'end');
+  await expect(company).toHaveCSS('border-left-width', '0px');
+  await page.reload();
+  await expect(page.locator('#side-nav > ul')).toHaveClass(/wm-side-nav-end/);
+});
+
+test('shared viewer contains image and SVG media and retains modal keyboard behavior', async ({ page }, testInfo) => {
+  await page.goto('/?viewer');
+  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  await noOverflow(page);
+  const figure = page.locator('.project-screenshot').first();
+  await figure.scrollIntoViewIfNeeded();
+  await figure.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Image preview' });
+  const close = dialog.getByRole('button', { name: 'Close preview' });
+  const previous = dialog.getByRole('button', { name: 'Previous image' });
+  const next = dialog.getByRole('button', { name: 'Next image' });
+  const content = dialog.locator('.wm-gallery-lightbox-content');
+  const svg = dialog.locator('.lightbox-svg > svg');
+  await expect(dialog).toHaveClass(/wm-gallery-lightbox-viewer.*wm-active/);
+  await expect(dialog).toHaveAttribute('aria-hidden', 'false');
+  await expect(close).toBeFocused();
+  await expect(page.locator('.header')).toHaveJSProperty('inert', true);
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
+  await expect(previous).toBeDisabled();
+  await expect(dialog.locator('.lightbox-img')).toBeVisible();
+  await expect(dialog.locator('.lightbox-svg')).toBeHidden();
+  await expect(dialog.locator('.wm-gallery-lightbox-counter')).toHaveText('1 / 3');
+  await page.keyboard.press('Shift+Tab');
+  await expect(next).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await dialog.screenshot({ path: testInfo.outputPath('viewer-image.png') });
+  await next.click();
+  await expect(dialog.locator('.lightbox-img')).toBeHidden();
+  await expect(svg).toBeVisible();
+  await expect(svg).not.toHaveAttribute('style');
+  await expect(svg).toHaveAttribute('viewBox', '0 0 800 500');
+  await expect(svg).toHaveAttribute('preserveAspectRatio', 'xMidYMid meet');
+  const stage = await content.boundingBox();
+  const surface = await dialog.locator('.lightbox-svg').boundingBox();
+  expect(surface.width).toBeCloseTo(stage.width, 0);
+  expect(surface.height).toBeCloseTo(stage.height, 0);
+  await expect(dialog.locator('.wm-gallery-lightbox-caption')).toHaveText('Contained diagram');
+  await dialog.screenshot({ path: testInfo.outputPath('viewer-svg.png') });
+  await next.click();
+  await expect(svg).toHaveAttribute('viewBox', '0 0 800 500');
+  await expect(svg).not.toHaveAttribute('width');
+  await expect(svg).not.toHaveAttribute('height');
+  await expect(next).toBeDisabled();
+  await expect(close).toBeFocused();
+  await expect(dialog.locator('.wm-gallery-lightbox-counter')).toHaveText('3 / 3');
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.locator('.wm-gallery-lightbox-counter')).toHaveText('3 / 3');
+  await page.keyboard.press('ArrowLeft');
+  await expect(dialog.locator('.wm-gallery-lightbox-counter')).toHaveText('2 / 3');
+  const boxes = await dialog.evaluate(element => {
+    const box = selector => {
+      const { x, y, width, height } = element.querySelector(selector).getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    return {
+      header: box('.wm-gallery-lightbox-header'), close: box('.lightbox-close'),
+      media: box('.wm-gallery-lightbox-content'), status: box('.wm-gallery-lightbox-status'),
+      previous: box('#lightbox-prev'), next: box('#lightbox-next'),
+      overflow: element.scrollWidth > element.clientWidth,
+    };
+  });
+  function overlaps(a, b) {
+    return a.x < b.x + b.width && b.x < a.x + a.width &&
+      a.y < b.y + b.height && b.y < a.y + a.height;
+  }
+  for (const [a, b] of [['header', 'close'], ['media', 'previous'], ['media', 'next'],
+    ['status', 'previous'], ['status', 'next'], ['media', 'status']]) {
+    expect(overlaps(boxes[a], boxes[b]), `${a} must not overlap ${b}`).toBe(false);
+  }
+  expect(boxes.overflow).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#lightbox-overlay')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.header')).toHaveJSProperty('inert', false);
+  await expect(figure).toBeFocused();
+  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
+  const before = await page.evaluate(() => window.__fixtureMermaidTheme);
+  const renders = await page.evaluate(() => window.__fixtureRenderCount);
+  await page.getByRole('button', { name: 'Toggle dark mode' }).click();
+  await expect.poll(() => page.evaluate(() => window.__fixtureMermaidTheme)).not.toBe(before);
+  await expect.poll(() => page.evaluate(() => window.__fixtureRenderCount)).toBeGreaterThan(renders);
+  await figure.focus();
+  await page.keyboard.press('Space');
+  await expect(dialog).toBeVisible();
+  await close.click();
+  await expect(figure).toBeFocused();
+  const invalidDiagram = page.locator('.project-diagram').last();
+  await invalidDiagram.locator('svg').evaluate(element => {
+    element.removeAttribute('viewBox');
+    element.removeAttribute('width');
+    element.removeAttribute('height');
+  });
+  const diagnostic = page.waitForEvent('console', {
+    predicate: message => message.type() === 'error' &&
+      message.text().includes('Cannot preview diagram without a viewBox or positive dimensions'),
+  });
+  await invalidDiagram.click();
+  await diagnostic;
+  await expect(dialog).toBeHidden();
+  await noOverflow(page);
+});
+
+test('viewer skips failed diagrams in either direction and labels screenshots from captions', async ({ page }) => {
+  await page.goto('/?viewer-feedback');
+  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  const first = page.getByRole('button', { name: 'Preview Empty-alt screenshot caption', exact: true });
+  const second = page.getByRole('button', { name: 'Preview Missing-alt screenshot caption', exact: true });
+  await expect(first).toHaveCount(1);
+  await expect(second).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Preview Local layout fixture', exact: true })).toHaveCount(0);
+  const diagrams = page.locator('.project-diagram');
+  await expect(diagrams.locator('svg')).toHaveCount(3);
+  await diagrams.nth(0).locator('svg').evaluate(element => element.remove());
+  await diagrams.nth(1).locator('svg').evaluate(element => {
+    element.removeAttribute('viewBox');
+    element.removeAttribute('width');
+    element.removeAttribute('height');
+  });
+  const dialog = page.getByRole('dialog', { name: 'Image preview' });
+  const counter = dialog.locator('.wm-gallery-lightbox-counter');
+  const close = dialog.getByRole('button', { name: 'Close preview' });
+  const previous = dialog.getByRole('button', { name: 'Previous image' });
+  const next = dialog.getByRole('button', { name: 'Next image' });
+  for (const diagram of [diagrams.nth(0), diagrams.nth(1)]) {
+    await diagram.click();
+    await expect(dialog).toBeHidden();
+  }
+  await second.click();
+  await expect(counter).toHaveText('2 / 5');
+  await next.click();
+  await expect(counter).toHaveText('5 / 5');
+  await expect(dialog.locator('.wm-gallery-lightbox-caption')).toHaveText('Final valid diagram');
+  await expect(close).toBeFocused();
+  await previous.click();
+  await expect(counter).toHaveText('2 / 5');
+  await expect(dialog.locator('.lightbox-img')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(counter).toHaveText('5 / 5');
+  await page.keyboard.press('ArrowLeft');
+  await expect(counter).toHaveText('2 / 5');
+  await page.keyboard.press('ArrowLeft');
+  await expect(counter).toHaveText('1 / 5');
+  await page.keyboard.press('ArrowLeft');
+  await expect(counter).toHaveText('1 / 5');
+  await close.click();
+  await expect(second).toBeFocused();
+  await first.click();
+  await expect(dialog.locator('.wm-gallery-lightbox-caption')).toHaveText('Empty-alt screenshot caption');
+});
+
+test('entry header layout reuses shared flex rules without adopting metadata typography', async ({ page }, testInfo) => {
+  const headers = page.locator('.role-header');
+  for (const header of await headers.all()) {
+    await expect(header).toHaveClass(/wm-entry-header/);
+    await expect(header).toHaveCSS('display', 'flex');
+    await expect(header).toHaveCSS('flex-wrap', 'wrap');
+    await expect(header).toHaveCSS('justify-content', 'space-between');
+    await expect(header).toHaveCSS('flex-direction',
+      testInfo.project.name.startsWith('mobile') ? 'column' : 'row');
+  }
+  await expect(page.locator('.wm-entry-date, .wm-entry-meta')).toHaveCount(0);
+  await expect(page.locator('.date').first()).toHaveCSS('white-space', 'nowrap');
 });
 
 test('print from dark summary reveals details and removes screen chrome', async ({ page }, testInfo) => {
