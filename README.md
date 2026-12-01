@@ -30,6 +30,44 @@ The automated dependency updater recognizes this pin for version comparisons;
 it still requires npm publication verification before proposing a newer registry
 version. It does not silently fall back to another source.
 
+### Shared presentation contracts
+
+The `ui-theme@2.2.1` release asset was retrieved and checked against its official
+SHA-256 digest:
+`d6fea52ca63cbc2c2f07a04f192f33ef7bda29029456528f03b94bbe04a56797`.
+The installed public CSS and packaged consumer guide, not unreleased upstream
+source, define the contracts consumed here:
+
+- Navigation uses `.wm-side-nav-nested`, its group/sublist/subitem/sublink/label
+  slots, and `.wm-side-nav-end` for the existing right-side setting.
+  Adjacent anchors supply `aria-expanded` and unique `aria-controls`; one link
+  supplies `aria-current="location"`. Scroll tracking and focus recovery before
+  automatic collapse remain resume-owned.
+- Project media uses `.wm-gallery-lightbox-viewer`, shared header/title/meta,
+  content/image/SVG, navigation/icon, close and status/caption/counter slots.
+  `.wm-active`, `aria-hidden` and direct-media `hidden` state are synchronized
+  by the local controller, which also owns focus trapping/return, background
+  inertness, keyboard navigation, scroll locking and Mermaid rendering.
+- Entry rows use `.wm-entry-header` from the public `layout.css` sheet, whose
+  other layout selectors are opt-in and do not match the resume shell. Local
+  `role-header` hooks retain heading margins and mobile layout; date typography,
+  helpers, nowrap and print policy are unchanged. Shared date/meta typography
+  is deliberately not applied.
+
+The nested navigation has brighter secondary labels/sublinks and shared CSS
+chevrons. The viewer intentionally has brighter wrapping metadata/captions,
+non-overlapping mobile controls and a full-stage, aspect-preserving SVG surface.
+Small local compatibility rules preserve the resume backdrop/image treatment,
+bound intrinsic media tracks and stretch the stage within its grid row, and
+make visibility immediate for reliable modal focus entry. Gallery captions can
+break unbroken references. Application spacing, sticky/mobile placement, print,
+summary/detail behavior, scrolling and Game of Life remain local.
+
+Heading permalinks and editorial labels remain local: neither
+`.wm-heading-anchor` nor `.wm-editorial-label` exists in the verified `2.2.1`
+artifact, and no newer official theme release was available at adoption time.
+Do not reference those APIs until a retrievable release is verified.
+
 For local development before publish:
 
 ```bash
@@ -107,6 +145,16 @@ them. The print button is observed via a `window.print` spy; print CSS is
 emulated and an A4 PDF retained as pagination evidence, **not** a PDF comparison
 or a test of the native print dialog.
 
+Additional behavioral cases cover nested-navigation expansion/current-location
+ARIA, unique controls, collapsed keyboard order, explicit hidden state, focus
+recovery and persisted end alignment; shared entry-header layout; and modal
+image/SVG navigation, focus/inert/scroll restoration, stage bounds and control
+separation. Viewer image/SVG captures are retained as evidence, not baselines.
+On Windows, `npx playwright test --ignore-snapshots` exercises these assertions
+without comparing or rewriting the Linux baselines. It does not establish that
+the Linux visual gate passes: intentional navigation changes still require the
+CI capture/review procedure below before merging.
+
 `scripts/browser/server.mjs` renders the bundled Alex Winter sample directly,
 adding work/project keywords, a linked work project, languages/interests and an
 inline SVG image for representative tags and media. No production template,
@@ -115,10 +163,12 @@ context; persistence assertions reload within that context rather than seeding
 the expected UI state.
 
 Google Fonts CSS is replaced with an empty sheet: screenshots exercise the
-pinned Linux system-font fallback, not downloaded Inter. The external Mermaid
-module gets an initialization-only stub whose render method throws if invoked;
-the fixture contains no Mermaid diagrams. Other external requests and browser
-script errors fail. This does **not** verify CDN availability, real Mermaid,
+pinned Linux system-font fallback, not downloaded Inter. The default fixture
+contains no Mermaid diagrams. The additional `/?viewer` fixture uses long
+metadata/captions and deterministic SVGs supplied by a Mermaid-module stub to
+exercise dimension/viewBox normalization, containment and theme refresh. This
+checks the consumer controller, not the real Mermaid renderer. Other external
+requests and browser script errors fail. This does **not** verify CDN availability, real Mermaid,
 remote project assets, Firefox/WebKit, physical phones, accessibility compliance,
 Game of Life, or animation timing. Decorative randomness is seeded without
 removing its DOM. Reduced motion is requested, and Playwright finishes CSS

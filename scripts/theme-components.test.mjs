@@ -82,7 +82,7 @@ test('both project categories use shared gallery primitives for images and diagr
   assert.equal(galleries.filter(([, gallery]) => gallery.includes(
     'class="wm-gallery-item wm-gallery-item-figure project-screenshot"'
   )).length, 2);
-  assert.match(html, /class="wm-gallery-lightbox-overlay lightbox-overlay"[^>]+role="dialog"/);
+  assert.match(html, /class="wm-gallery-lightbox-overlay wm-gallery-lightbox-viewer lightbox-overlay"[^>]+role="dialog"/);
   assert.match(html, /class="wm-gallery-lightbox-close lightbox-close"/);
   assert.match(html, /class="wm-gallery-lightbox-img lightbox-img"/);
 });
@@ -98,7 +98,6 @@ test('theme font and lightbox radii consume tokens from the embedded package', (
   for (const [selector, property, token] of [
     ['body', 'font-family', '--wm-font-sans'],
     ['.lightbox-img', 'border-radius', '--wm-radius-base'],
-    ['.lightbox-svg', 'border-radius', '--wm-radius-base'],
   ]) {
     const rule = localCss.slice(localCss.indexOf(`${selector} {`)).split('}')[0];
     assert.ok(rule.includes(`${property}: var(${token},`), `${selector} must consume ${token}`);

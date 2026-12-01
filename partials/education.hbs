@@ -3,7 +3,7 @@
   <h2>Education</h2>
   {{#each resume.education}}
   <div class="education-entry" id="education-{{slugify institution}}">
-    <div class="role-header">
+    <div class="wm-entry-header role-header">
       <h4>
         {{#if url}}<a href="{{ url }}">{{ institution }}</a>{{else}}{{ institution }}{{/if}}
       </h4>

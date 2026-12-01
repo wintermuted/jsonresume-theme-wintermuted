@@ -24,10 +24,21 @@ resume.languages = [{ language: 'English', fluency: 'Native' }];
 resume.interests = [{ name: 'Photography', keywords: ['Landscapes'] }];
 
 const html = render(resume);
+const viewerResume = structuredClone(resume);
+viewerResume.projects[0].name = 'A long project title that wraps alongside its date without overlapping the close control';
+viewerResume.projects[0].entity = 'Personal';
+viewerResume.projects[0].images[0].caption = 'A caption with an unbroken reference: ' + 'reference'.repeat(18);
+viewerResume.projects[0].diagrams = [
+  { definition: 'graph TD; A-->B;', title: 'Contained diagram' },
+  { definition: 'graph TD; dimensions-->B;', title: 'Dimension-only diagram' },
+];
+const viewerHtml = render(viewerResume);
 http.createServer((request, response) => {
-  if (request.url !== '/') {
+  const url = new URL(request.url, 'http://127.0.0.1:4176');
+  if (url.pathname !== '/') {
     response.writeHead(404).end('Not found');
     return;
   }
-  response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+  response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+    .end(url.searchParams.has('viewer') ? viewerHtml : html);
 }).listen(4176, '127.0.0.1');

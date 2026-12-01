@@ -11,6 +11,7 @@ const stylesheets = [
   'styles/components/list.css',
   'styles/components/separator.css',
   'styles/components/side-nav.css',
+  'styles/components/layout.css',
   'styles/components/gallery.css',
 ];
 
