@@ -1,0 +1,55 @@
+<div class="project-entry" id="project-{{slugify name}}">
+  <div class="role-header">
+    <h4>
+      {{#if url}}<a href="{{ url }}">{{ name }}</a>{{else}}{{ name }}{{/if}}
+    </h4>
+    {{#if startDate}}
+    <span class="date">
+      {{MY startDate}}
+      {{#if endDate}} &ndash; {{MY endDate}}{{/if}}
+    </span>
+    {{/if}}
+  </div>
+
+  {{#if description}}<p>{{ description }}</p>{{/if}}
+
+  {{#if showPositions}}
+  {{#with (positionsForProject this @root.resume.work) as |positions|}}
+  {{#if positions.length}}
+  <div class="role-projects">
+    <span class="role-projects-label">Relevant Positions</span>
+    <ul class="role-projects-list">
+      {{#each positions}}
+      <li class="wm-tag-accent"><a href="#{{ id }}" class="project-ref">{{ label }}</a></li>
+      {{/each}}
+    </ul>
+  </div>
+  {{/if}}
+  {{/with}}
+  {{/if}}
+
+  <button class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{projectMetaSummary this}}}</span></button>
+  <div class="detail-content">
+    {{#if images.length}}
+    {{> project-gallery}}
+    {{else if diagrams.length}}
+    {{> project-gallery}}
+    {{/if}}
+
+    {{#if highlights.length}}
+    <ul class="wm-list highlights">
+      {{#each highlights}}
+      <li>{{ this }}</li>
+      {{/each}}
+    </ul>
+    {{/if}}
+
+    {{#if keywords.length}}
+    <ul class="keywords">
+      {{#each keywords}}
+      <li class="wm-tag">{{ this }}</li>
+      {{/each}}
+    </ul>
+    {{/if}}
+  </div>
+</div>

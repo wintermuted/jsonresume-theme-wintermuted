@@ -6,81 +6,7 @@
   {{#if workProjects.length}}
   <h3 class="projects-subheading">Work-Related Projects</h3>
   {{#each workProjects}}
-  <div class="project-entry" id="project-{{slugify name}}">
-    <div class="role-header">
-      <h4>
-        {{#if url}}<a href="{{ url }}">{{ name }}</a>{{else}}{{ name }}{{/if}}
-      </h4>
-      {{#if startDate}}
-      <span class="date">
-        {{MY startDate}}
-        {{#if endDate}} &ndash; {{MY endDate}}{{/if}}
-      </span>
-      {{/if}}
-    </div>
-
-    {{#if description}}<p>{{ description }}</p>{{/if}}
-
-    {{#with (positionsForProject this @root.resume.work) as |positions|}}
-    {{#if positions.length}}
-    <div class="role-projects">
-      <span class="role-projects-label">Relevant Positions</span>
-      <ul class="role-projects-list">
-        {{#each positions}}
-        <li class="wm-tag-accent"><a href="#{{ id }}" class="project-ref">{{ label }}</a></li>
-        {{/each}}
-      </ul>
-    </div>
-    {{/if}}
-    {{/with}}
-
-    <button class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{projectMetaSummary this}}}</span></button>
-    <div class="detail-content">
-      {{#if images.length}}
-      <div class="wm-gallery project-gallery">
-        {{#each images}}
-        <figure class="wm-gallery-item wm-gallery-item-figure project-screenshot">
-          <img src="{{assetSrc src}}" alt="{{ alt }}" loading="lazy" />
-          {{#if caption}}<figcaption>{{ caption }}</figcaption>{{/if}}
-        </figure>
-        {{/each}}
-        {{#each diagrams}}
-        <figure class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram">
-          <pre class="wm-mermaid mermaid">{{ definition }}</pre>
-          {{#if title}}<figcaption>{{ title }}</figcaption>{{/if}}
-        </figure>
-        {{/each}}
-      </div>
-      {{else}}
-      {{#if diagrams.length}}
-      <div class="wm-gallery project-gallery">
-        {{#each diagrams}}
-        <figure class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram">
-          <pre class="wm-mermaid mermaid">{{ definition }}</pre>
-          {{#if title}}<figcaption>{{ title }}</figcaption>{{/if}}
-        </figure>
-        {{/each}}
-      </div>
-      {{/if}}
-      {{/if}}
-
-      {{#if highlights.length}}
-      <ul class="wm-list highlights">
-        {{#each highlights}}
-        <li>{{ this }}</li>
-        {{/each}}
-      </ul>
-      {{/if}}
-
-      {{#if keywords.length}}
-      <ul class="keywords">
-        {{#each keywords}}
-        <li class="wm-tag">{{ this }}</li>
-        {{/each}}
-      </ul>
-      {{/if}}
-    </div>
-  </div>
+  {{> project-entry showPositions=true}}
   {{/each}}
   {{/if}}
   {{/with}}
@@ -89,68 +15,7 @@
   {{#if openSourceProjects.length}}
   <h3 class="projects-subheading">Open Source Projects</h3>
   {{#each openSourceProjects}}
-  <div class="project-entry" id="project-{{slugify name}}">
-    <div class="role-header">
-      <h4>
-        {{#if url}}<a href="{{ url }}">{{ name }}</a>{{else}}{{ name }}{{/if}}
-      </h4>
-      {{#if startDate}}
-      <span class="date">
-        {{MY startDate}}
-        {{#if endDate}} &ndash; {{MY endDate}}{{/if}}
-      </span>
-      {{/if}}
-    </div>
-
-    {{#if description}}<p>{{ description }}</p>{{/if}}
-
-    <button class="wm-btn wm-btn-expand expand-toggle" aria-expanded="false" aria-label="Expand details" type="button">Show details<span class="toggle-meta">{{{projectMetaSummary this}}}</span></button>
-    <div class="detail-content">
-      {{#if images.length}}
-      <div class="wm-gallery project-gallery">
-        {{#each images}}
-        <figure class="wm-gallery-item wm-gallery-item-figure project-screenshot">
-          <img src="{{assetSrc src}}" alt="{{ alt }}" loading="lazy" />
-          {{#if caption}}<figcaption>{{ caption }}</figcaption>{{/if}}
-        </figure>
-        {{/each}}
-        {{#each diagrams}}
-        <figure class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram">
-          <pre class="wm-mermaid mermaid">{{ definition }}</pre>
-          {{#if title}}<figcaption>{{ title }}</figcaption>{{/if}}
-        </figure>
-        {{/each}}
-      </div>
-      {{else}}
-      {{#if diagrams.length}}
-      <div class="wm-gallery project-gallery">
-        {{#each diagrams}}
-        <figure class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram">
-          <pre class="wm-mermaid mermaid">{{ definition }}</pre>
-          {{#if title}}<figcaption>{{ title }}</figcaption>{{/if}}
-        </figure>
-        {{/each}}
-      </div>
-      {{/if}}
-      {{/if}}
-
-      {{#if highlights.length}}
-      <ul class="wm-list highlights">
-        {{#each highlights}}
-        <li>{{ this }}</li>
-        {{/each}}
-      </ul>
-      {{/if}}
-
-      {{#if keywords.length}}
-      <ul class="keywords">
-        {{#each keywords}}
-        <li class="wm-tag">{{ this }}</li>
-        {{/each}}
-      </ul>
-      {{/if}}
-    </div>
-  </div>
+  {{> project-entry showPositions=false}}
   {{/each}}
   {{/if}}
   {{/with}}

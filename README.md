@@ -178,6 +178,11 @@ Workflows:
 - `style.css` theme-specific styles
 - Runtime CSS embedding from `@wintermuted/ui-theme`
 
+`partials/projects.hbs` owns category grouping and the single lightbox overlay.
+Both categories render `partials/project-entry.hbs`; only work-related entries
+enable relevant-position links. `partials/project-gallery.hbs` renders images
+before diagrams and is included only when either media collection is nonempty.
+
 Toolbar controls, detail disclosures, keyword/project tags, and section navigation
 use the shared `wm-btn-pill`, `wm-btn-expand`, `wm-tag`, `wm-tag-accent`, and
 `wm-side-nav` classes. Highlights and separators use `wm-list` and `wm-separator`.

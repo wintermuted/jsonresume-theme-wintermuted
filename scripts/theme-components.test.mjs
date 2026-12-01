@@ -61,30 +61,75 @@ test('rendered controls and tags consume embedded shared component CSS', () => {
   }
 });
 
-test('both project categories use shared gallery primitives for images and diagram-only entries', () => {
+test('both project categories render mixed, image-only, diagram-only and absent media', () => {
   const projects = ['work', 'personal'].flatMap(category =>
-    [true, false].map(withImages => ({
-      name: `${category} ${withImages ? 'mixed' : 'diagrams'}`,
+    ['mixed', 'images', 'diagrams', 'none'].map(media => ({
+      name: `${category} ${media}`,
       entity: category === 'work' ? resume.work[0].name : 'Personal',
       startDate: resume.work[0].startDate,
-      images: withImages ? [{ src: 'data:image/svg+xml,test', alt: 'Sample image', caption: 'Image caption' }] : [],
-      diagrams: [{ definition: 'graph TD; A-->B;', title: 'Diagram caption' }],
+      images: ['mixed', 'images'].includes(media)
+        ? [{ src: 'data:image/svg+xml,test', alt: 'Sample image', caption: 'Image caption' }] : [],
+      diagrams: ['mixed', 'diagrams'].includes(media)
+        ? [{ definition: 'graph TD; A-->B;', title: 'Diagram caption' }] : [],
     }))
   );
   const html = render({ ...resume, projects });
   const galleries = [...html.matchAll(/<div class="wm-gallery project-gallery">([\s\S]*?)<\/div>/g)];
-  assert.equal(galleries.length, 4);
+  assert.equal(galleries.length, 6);
   for (const [, gallery] of galleries) {
+    if (!gallery.includes('project-diagram')) continue;
     assert.match(gallery, /class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram"/);
     assert.match(gallery, /<pre class="wm-mermaid mermaid">graph TD; A--&gt;B;<\/pre>/);
     assert.match(gallery, /<figcaption>Diagram caption<\/figcaption>/);
   }
+  assert.equal(galleries.filter(([, gallery]) => gallery.includes('project-diagram')).length, 4);
   assert.equal(galleries.filter(([, gallery]) => gallery.includes(
     'class="wm-gallery-item wm-gallery-item-figure project-screenshot"'
-  )).length, 2);
+  )).length, 4);
+  for (const [, gallery] of galleries.filter(([, gallery]) => gallery.includes('project-screenshot'))) {
+    assert.match(gallery, /src="data:image\/svg\+xml,test" alt="Sample image" loading="lazy"/);
+    assert.match(gallery, /<figcaption>Image caption<\/figcaption>/);
+    if (gallery.includes('project-diagram')) {
+      assert.ok(gallery.indexOf('project-screenshot') < gallery.indexOf('project-diagram'));
+    }
+  }
   assert.match(html, /class="wm-gallery-lightbox-overlay lightbox-overlay"[^>]+role="dialog"/);
   assert.match(html, /class="wm-gallery-lightbox-close lightbox-close"/);
   assert.match(html, /class="wm-gallery-lightbox-img lightbox-img"/);
+});
+
+test('shared entries preserve category order, work-only role links and optional content', () => {
+  const project = {
+    entity: resume.work[0].name, startDate: '2023-01-01', endDate: '2023-12-01',
+    url: 'https://example.com/project', description: 'Built <carefully>',
+    highlights: ['Kept <markup> escaped'], keywords: ['CSS'],
+  };
+  const html = render({ ...resume, projects: [
+    { ...project, name: 'Community', projectCategory: 'open-source', showPositions: true },
+    { ...project, name: 'Platform', projectCategory: 'work', showPositions: false },
+    { name: 'Minimal', projectCategory: 'work' },
+  ] });
+  const section = html.slice(html.indexOf('<section class="section" id="projects">'), html.indexOf('<!-- Lightbox overlay'));
+  const [platform, minimal, community] = section.split('<div class="project-entry"').slice(1);
+  assert.match(platform, /^ id="project-platform"/);
+  assert.match(minimal, /^ id="project-minimal"/);
+  assert.match(community, /^ id="project-community"/);
+  assert.ok(section.indexOf('Work-Related Projects') < section.indexOf('Open Source Projects'));
+  assert.match(platform, /Relevant Positions/);
+  assert.match(platform, /href="#role-northwind-labs-senior-software-engineer-0"/);
+  assert.doesNotMatch(community, /Relevant Positions|role-projects-list/);
+  for (const entry of [platform, community]) {
+    assert.match(entry, /href="https:\/\/example.com\/project"/);
+    assert.match(entry, /Jan 2023\s*&ndash; Dec 2023/);
+    assert.match(entry, /<p>Built &lt;carefully&gt;<\/p>/);
+    assert.match(entry, /<li>Kept &lt;markup&gt; escaped<\/li>/);
+    assert.match(entry, /<li class="wm-tag">CSS<\/li>/);
+    assert.match(entry, /aria-expanded="false"[^>]*>Show details/);
+  }
+  assert.doesNotMatch(minimal, /class="date"|<p>|project-gallery|class="keywords"|class="wm-list highlights"/);
+  assert.equal((html.match(/id="lightbox-overlay"/g) || []).length, 1);
+  const empty = render({ ...resume, projects: [] });
+  assert.doesNotMatch(empty, /<section class="section" id="projects">|id="lightbox-overlay"/);
 });
 
 test('theme font and lightbox radii consume tokens from the embedded package', () => {
