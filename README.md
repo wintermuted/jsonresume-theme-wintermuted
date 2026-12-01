@@ -155,8 +155,8 @@ captions when alternative text is empty or missing. Viewer image/SVG captures
 are retained as evidence, not baselines.
 On Windows, `npx playwright test --ignore-snapshots` exercises these assertions
 without comparing or rewriting the Linux baselines. It does not establish that
-the Linux visual gate passes: intentional navigation changes still require the
-CI capture/review procedure below before merging.
+the Linux visual gate passes: intentional visual changes require the CI
+capture/review procedure below before merging.
 
 `scripts/browser/server.mjs` renders the bundled Alex Winter sample directly,
 adding work/project keywords, a linked work project, languages/interests and an
@@ -194,6 +194,16 @@ subsequent strict comparison both passed (six cases, six matrix exclusions).
 The first proof-runner rejected the missing image correctly but then failed on
 its own wording check; that check was corrected to Playwright's observed error.
 The committed images must also pass an ordinary **no-capture** CI run.
+
+The six desktop navigation baselines (light/dark summary and detailed, plus
+focused left/right) were subsequently reviewed from
+[CI capture 46728598044](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46728598044)
+at `a0c2efb395b8f1725b944c4cc86a8efa9f76454e` on the same pinned renderer.
+Changes were confined to the intended shared navigation text spacing and
+chevrons at the configured visual threshold; all nine other baselines still
+passed unchanged. Only those six desktop candidates were committed. Capture,
+strict comparison and all failure probes passed with 24 behavioral cases and
+eight intentional matrix exclusions.
 
 `npm run test:browser` defaults to **no updates**, locally and in CI. Missing
 baselines fail without being written; changed screenshots fail at zero differing
