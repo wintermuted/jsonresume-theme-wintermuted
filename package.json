@@ -35,6 +35,7 @@
   },
   "scripts": {
     "test": "node --test scripts/*.test.mjs",
+    "test:package": "node scripts/packed-consumer.mjs",
     "test:browser": "playwright test",
     "test:browser:probes": "node scripts/browser/failure-probes.mjs",
     "preview:render": "node ./scripts/preview-render.mjs",

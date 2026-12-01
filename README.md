@@ -49,7 +49,7 @@ and opens `http://localhost:4175/examples/preview.html`.
 
 ## Documentation
 
-- [Development and browser testing](docs/development.md): preview scripts, regression coverage, and baseline review.
+- [Development and browser testing](docs/development.md): preview scripts, isolated packed-consumer CI, regression coverage, and baseline review.
 - [Theme architecture](docs/theme-architecture.md): templates, shared CSS, dependency contracts, and local styling.
 - [Publishing and dependency updates](docs/publishing.md): GitHub Pages, npm releases, recovery, and automated updates.
 

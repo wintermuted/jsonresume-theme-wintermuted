@@ -38,8 +38,9 @@ jobs:
       - name: Test theme rendering and release update automation
         run: npm test
 
-      - name: Validate package contents
-        run: npm pack --dry-run
+      - name: Verify packed package in a locked isolated consumer
+        timeout-minutes: 10
+        run: npm run test:package
 
   browser-compatibility:
     runs-on: ubuntu-24.04
