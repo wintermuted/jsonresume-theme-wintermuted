@@ -11,6 +11,7 @@
     "partials/**/*.hbs",
     "helpers/**/*.js",
     "README.md",
+    "docs/**/*.md",
     "LICENSE"
   ],
   "keywords": [
