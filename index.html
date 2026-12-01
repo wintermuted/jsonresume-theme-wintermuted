@@ -918,6 +918,550 @@ th {
   }
 }
 
+/* ── Layout: App Shell & Two-Column Sidebar Layout ─────────────────────────── */
+
+/**
+ * .app-shell / .wm-app-shell
+ * Centered, max-width page wrapper. Apply to the outermost <div> or <main>.
+ */
+.app-shell,
+.wm-app-shell {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+/**
+ * .app-header / .wm-app-header
+ * Horizontal top bar with brand, nav, and action zones. Bottom-border divider.
+ */
+.app-header,
+.wm-app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--wm-color-border);
+  padding-bottom: 0.75rem;
+  margin-bottom: 1.5rem;
+  gap: 1rem;
+}
+
+/**
+ * .app-brand / .wm-app-brand
+ * Column stack for app name + optional byline.
+ */
+.app-brand,
+.wm-app-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.app-brand h1,
+.wm-app-brand h1 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+/**
+ * .app-byline / .wm-app-byline
+ * Muted italic tagline below the app title.
+ */
+.app-byline,
+.wm-app-byline {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--wm-color-text-muted);
+  font-style: italic;
+}
+
+/**
+ * .app-nav / .wm-app-nav
+ * Horizontal navigation link row inside .app-header.
+ * Anchor children get hover + active states.
+ */
+.app-nav,
+.wm-app-nav {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+/**
+ * .app-nav-nowrap / .wm-app-nav-nowrap
+ * Optional utility to keep nav links on one row with horizontal scroll instead
+ * of wrapping and compressing content.
+ */
+.app-nav-nowrap,
+.wm-app-nav-nowrap {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.app-nav a,
+.wm-app-nav a {
+  text-decoration: none;
+  color: var(--wm-color-text-secondary);
+  font-weight: 500;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--wm-radius-xs, 4px);
+  transition: background-color 0.15s;
+}
+
+.app-nav a:hover,
+.wm-app-nav a:hover {
+  background-color: var(--wm-color-surface-strong);
+}
+
+.app-nav a.active,
+.wm-app-nav a.active {
+  color: var(--wm-color-accent);
+  text-decoration: underline;
+  text-decoration-color: var(--wm-color-accent);
+  text-underline-offset: 0.2em;
+}
+
+/**
+ * .app-header-actions / .wm-app-header-actions
+ * Right-aligned row of buttons or utility controls.
+ */
+.app-header-actions,
+.wm-app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+/* ── Docs Topbar Layout Pattern ───────────────────────────────────────────── */
+
+/**
+ * .docs-topbar / .wm-docs-topbar
+ * Sticky docs-style top bar with subtle blur and soft surface blending.
+ */
+.docs-topbar,
+.wm-docs-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--wm-color-bg) 84%, transparent);
+  border-bottom: 1px solid var(--wm-color-border);
+}
+
+/**
+ * .docs-topbar-inner / .wm-docs-topbar-inner
+ * Horizontal row container for brand, nav, and actions.
+ */
+.docs-topbar-inner,
+.wm-docs-topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 1.6rem;
+}
+
+/**
+ * .docs-topbar-brand / .wm-docs-topbar-brand
+ * Compact brand block for docs/product title.
+ */
+.docs-topbar-brand,
+.wm-docs-topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--wm-color-text);
+  white-space: nowrap;
+}
+
+.docs-topbar-brand h1,
+.wm-docs-topbar-brand h1 {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/**
+ * .docs-topbar-nav / .wm-docs-topbar-nav
+ * Horizontal scroll-safe link row.
+ */
+.docs-topbar-nav,
+.wm-docs-topbar-nav {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding-bottom: 0.05rem;
+}
+
+/**
+ * .docs-topbar-link / .wm-docs-topbar-link
+ * Pill links with hover and active states.
+ */
+.docs-topbar-link,
+.wm-docs-topbar-link {
+  text-decoration: none;
+  color: var(--wm-color-text-muted);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.33rem 0.62rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.docs-topbar-link:hover,
+.wm-docs-topbar-link:hover {
+  color: var(--wm-color-text);
+  background: color-mix(in srgb, var(--wm-color-surface-solid) 60%, var(--wm-color-surface-muted));
+  border-color: var(--wm-color-border);
+}
+
+.docs-topbar-link.is-active,
+.wm-docs-topbar-link.is-active {
+  color: var(--wm-color-text);
+  background: color-mix(in srgb, var(--wm-color-accent-soft) 60%, transparent);
+  border-color: var(--wm-color-accent-border);
+}
+
+/**
+ * .docs-topbar-link-devdocs / .wm-docs-topbar-link-devdocs
+ * Minimal docs-tab link style modeled after developer docs top nav patterns.
+ * Designed for product-level tabs like Home/About where active state is shown
+ * via a bottom border rather than pill backgrounds.
+ */
+.docs-topbar-link-devdocs,
+.wm-docs-topbar-link-devdocs {
+  text-decoration: none;
+  color: var(--wm-color-text-muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.46rem 0.12rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-bottom-color 0.15s ease;
+}
+
+.docs-topbar-link-devdocs:hover,
+.wm-docs-topbar-link-devdocs:hover {
+  color: var(--wm-color-text);
+  border-bottom-color: var(--wm-color-border-strong);
+  background: transparent;
+}
+
+.docs-topbar-link-devdocs.is-active,
+.wm-docs-topbar-link-devdocs.is-active,
+.docs-topbar-link-devdocs[aria-current="page"],
+.wm-docs-topbar-link-devdocs[aria-current="page"] {
+  color: var(--wm-color-text);
+  border-bottom-color: var(--wm-color-text);
+  background: transparent;
+}
+
+/**
+ * .docs-topbar-actions / .wm-docs-topbar-actions
+ * Right-aligned utility control row.
+ */
+.docs-topbar-actions,
+.wm-docs-topbar-actions {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.docs-topbar-toggle,
+.wm-docs-topbar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  font-family: inherit;
+  padding: 0.33rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--wm-color-border);
+  background: transparent;
+  color: var(--wm-color-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.docs-topbar-toggle:hover,
+.wm-docs-topbar-toggle:hover {
+  background: color-mix(in srgb, var(--wm-color-surface-solid) 60%, var(--wm-color-surface-muted));
+  color: var(--wm-color-text);
+  border-color: var(--wm-color-accent-border);
+}
+
+.docs-topbar-toggle svg,
+.wm-docs-topbar-toggle svg {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+}
+
+.docs-topbar-version,
+.wm-docs-topbar-version {
+  font-size: 0.72rem;
+  font-weight: 500;
+  font-family: inherit;
+  padding-block: 0.28rem;
+  padding-inline: 0.6rem 1.6rem;
+  border-radius: var(--wm-radius-xs, 4px);
+  border: none;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")
+    no-repeat right 0.45rem center;
+  color: var(--wm-color-text-muted);
+  cursor: pointer;
+  appearance: none;
+  outline: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+:is(.docs-topbar-version, .wm-docs-topbar-version):dir(rtl) {
+  background-position: left 0.45rem center;
+}
+
+.docs-topbar-version:hover,
+.docs-topbar-version:focus,
+.wm-docs-topbar-version:hover,
+.wm-docs-topbar-version:focus {
+  background-color: var(--wm-color-surface-muted);
+  color: var(--wm-color-text);
+}
+
+.docs-topbar-github,
+.wm-docs-topbar-github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--wm-color-text-muted);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.docs-topbar-github:hover,
+.wm-docs-topbar-github:hover {
+  color: var(--wm-color-text);
+  background: color-mix(in srgb, var(--wm-color-surface-solid) 60%, var(--wm-color-surface-muted));
+}
+
+.docs-topbar-github svg,
+.wm-docs-topbar-github svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+@media (width <= 767px) {
+  .docs-topbar-inner,
+  .wm-docs-topbar-inner {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .docs-topbar-actions,
+  .wm-docs-topbar-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+/* ── Two-Column Sidebar + Main ──────────────────────────────────────────────── */
+
+/**
+ * .sidebar-layout / .wm-sidebar-layout
+ * Flex row: narrow sidebar at inline-start, flex-1 main panel at inline-end.
+ * Collapses to a vertical stack at ≤768 px.
+ */
+.sidebar-layout,
+.wm-sidebar-layout {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+/**
+ * .sidebar-layout-stretch / .wm-sidebar-layout-stretch
+ * Optional utility for app workspaces that require both columns to stretch
+ * to the container height (useful for sticky controls and independent rail scroll).
+ */
+.sidebar-layout-stretch,
+.wm-sidebar-layout-stretch {
+  align-items: stretch;
+}
+
+/**
+ * .sidebar-layout-aside / .wm-sidebar-layout-aside
+ * Fixed-width inline-start column. Inline-end border acts as a divider.
+ */
+.sidebar-layout-aside,
+.wm-sidebar-layout-aside {
+  flex: 0 1 var(--wm-sidebar-aside-width, 220px);
+  width: var(--wm-sidebar-aside-width, 220px);
+  min-width: var(--wm-sidebar-aside-min-width, var(--wm-sidebar-aside-width, 220px));
+  max-width: var(--wm-sidebar-aside-max-width, var(--wm-sidebar-aside-width, 220px));
+  border-inline-end: 1px solid var(--wm-color-border);
+  padding-inline-end: 1rem;
+}
+
+/**
+ * .sidebar-layout-aside-no-divider / .wm-sidebar-layout-aside-no-divider
+ * Optional utility to remove the aside divider for seamless split layouts.
+ */
+.sidebar-layout-aside-no-divider,
+.wm-sidebar-layout-aside-no-divider {
+  border-inline-end: none;
+  padding-inline-end: 0;
+}
+
+/**
+ * .sidebar-layout-main / .wm-sidebar-layout-main
+ * Grows to fill remaining width. min-width:0 prevents flex blowout.
+ */
+.sidebar-layout-main,
+.wm-sidebar-layout-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/**
+ * .sticky-bottom / .wm-sticky-bottom
+ * Optional utility for controls/toolbars that should remain pinned to the
+ * bottom edge of the scrolling layout region.
+ */
+.sticky-bottom,
+.wm-sticky-bottom {
+  position: sticky;
+  bottom: 0;
+}
+
+/**
+ * .sidebar-section-title / .wm-sidebar-section-title
+ * Small-caps section label at the top of a sidebar column.
+ */
+.sidebar-section-title,
+.wm-sidebar-section-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--wm-color-text-muted);
+  margin: 0 0 0.75rem;
+}
+
+/* ── Entry Header ───────────────────────────────────────────────────────────── */
+
+/**
+ * .entry-header / .wm-entry-header
+ * Two-column header row: title/name on the left, date or meta on the right.
+ * Use for resume-style entries, work history rows, timeline items, etc.
+ * Wraps gracefully on narrow viewports.
+ */
+.entry-header,
+.wm-entry-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+/**
+ * .entry-date / .wm-entry-date
+ * Small muted timestamp or date range. Right-aligned inside .entry-header.
+ */
+.entry-date,
+.wm-entry-date {
+  font-size: 0.8rem;
+  color: var(--wm-color-text-muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/**
+ * .entry-meta / .wm-entry-meta
+ * Small muted secondary detail (location, category, type) below or beside a title.
+ */
+.entry-meta,
+.wm-entry-meta {
+  font-size: 0.8rem;
+  color: var(--wm-color-text-muted);
+}
+
+/* ── Content Grid ───────────────────────────────────────────────────────────── */
+
+/**
+ * .content-grid / .wm-content-grid
+ * Responsive auto-fill grid for equal-width content tiles (skills, features, cards).
+ * Each cell is at least 220 px wide and expands to fill available space.
+ */
+.content-grid,
+.wm-content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem 2rem;
+}
+
+@media (width <= 768px) {
+  .app-header,
+  .wm-app-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .app-header-actions,
+  .wm-app-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .sidebar-layout,
+  .wm-sidebar-layout {
+    flex-direction: column;
+  }
+
+  .sidebar-layout-aside,
+  .wm-sidebar-layout-aside {
+    flex: none;
+    width: 100%;
+    border-inline-end: none;
+    border-bottom: 1px solid var(--wm-color-border);
+    padding-inline-end: 0;
+    padding-bottom: 0.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(.docs-topbar-version, .wm-docs-topbar-version) {
+    appearance: auto;
+    background-image: none;
+    border: 1px solid ButtonText;
+  }
+
+  :is(.docs-topbar-version, .wm-docs-topbar-version):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 /* Image gallery grid with hover-lift thumbnails. */
 
 .wm-preview-image {
@@ -1780,14 +2324,6 @@ p {
 }
 
 /* --- Role / Entry Headers --- */
-.role-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-}
-
 .role-header h4 {
   margin: 0;
 }
@@ -2035,162 +2571,31 @@ ul.role-projects-list li a.project-ref:hover {
   overflow-y: auto;
 }
 
-.side-nav ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.side-nav-group {
-  margin-bottom: 0.18rem;
-}
-
-.side-nav-group.has-children > a {
-  position: relative;
-  padding-right: 1.1rem;
-}
-
-.side-nav-group.has-children > a::after {
-  content: "▾";
-  position: absolute;
-  right: 0.45rem;
-  top: 50%;
-  transform: translateY(-50%) rotate(-90deg);
-  color: var(--color-text-faint);
-  font-size: 0.62rem;
-  line-height: 1;
-  transition: transform 0.16s ease, color 0.16s ease;
-}
-
-.side-nav-group.has-children.is-expanded > a::after {
-  transform: translateY(-50%) rotate(0deg);
-  color: var(--color-text-muted);
-}
-
-.side-nav ul.side-nav-sublist {
-  display: none;
-  margin: 0.08rem 0 0.45rem;
-  padding-left: 0.9rem;
-  position: relative;
-}
-
-.side-nav ul.side-nav-sublist::before {
-  content: "";
-  position: absolute;
-  left: 0.32rem;
-  top: 0.18rem;
-  bottom: 0.18rem;
-  width: 1px;
-  background: var(--color-border);
-}
-
-.side-nav-group.is-expanded > .side-nav-sublist {
-  display: block;
-}
-
-.side-nav-subitem {
-  margin-bottom: 0.08rem;
-}
-
-.side-nav-subgroup-label {
-  margin: 0.4rem 0 0.15rem;
-  padding: 0.08rem 0.6rem;
-  font-size: 0.54rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-text-faint);
-}
-
-.side-nav-subgroup-label:first-child {
-  margin-top: 0.02rem;
-}
-
-.side-nav a {
+.side-nav > .wm-side-nav > .wm-side-nav-group > a {
   padding: 0.5rem 0.6rem;
   font-size: var(--section-label-font-size);
   font-weight: var(--section-label-font-weight);
   line-height: var(--section-label-line-height);
   letter-spacing: var(--section-label-letter-spacing);
-}
-
-.side-nav > ul > .side-nav-group > a {
   position: relative;
   top: -2px;
 }
 
-.side-nav a.side-nav-sublink {
-  padding: 0.2rem 0.6rem;
+.side-nav .wm-side-nav-sublink {
   font-size: 0.66rem;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0.02em;
-  color: var(--color-text-faint);
-  border-left: 2px solid var(--color-border);
-  border-radius: 0 3px 3px 0;
 }
 
-.side-nav a.side-nav-sublink:hover {
-  color: var(--color-text-muted);
-  border-left-color: var(--color-text-faint);
-  background: var(--color-tag-bg);
+.side-nav > .wm-side-nav-nested > .wm-side-nav-group > a[aria-expanded] {
+  padding-inline-end: 1.4rem;
 }
 
-.side-nav a.side-nav-sublink.active {
-  color: var(--color-text);
-  border-left-color: var(--color-text);
-  background: var(--color-tag-bg);
+.side-nav > .wm-side-nav-end > .wm-side-nav-group > a[aria-expanded] {
+  padding-inline: 1.4rem 0.6rem;
 }
 
 /* Right-side nav position */
 [data-nav="right"] .layout {
   flex-direction: row-reverse;
-}
-
-[data-nav="right"] .side-nav a {
-  border-left: none;
-  border-right: 2px solid transparent;
-  border-radius: 3px 0 0 3px;
-  text-align: right;
-}
-
-[data-nav="right"] .side-nav a.active {
-  border-right-color: var(--color-text);
-}
-
-[data-nav="right"] .side-nav ul.side-nav-sublist {
-  padding-left: 0;
-  padding-right: 0.9rem;
-}
-
-[data-nav="right"] .side-nav ul.side-nav-sublist::before {
-  left: auto;
-  right: 0.32rem;
-}
-
-[data-nav="right"] .side-nav a.side-nav-sublink {
-  border-left: none;
-  border-right: 2px solid var(--color-border);
-  border-radius: 3px 0 0 3px;
-  text-align: right;
-}
-
-[data-nav="right"] .side-nav-subgroup-label {
-  text-align: right;
-}
-
-[data-nav="right"] .side-nav a.side-nav-sublink.active {
-  border-right-color: var(--color-text);
-}
-
-[data-nav="right"] .side-nav-group.has-children > a {
-  padding-right: 0.6rem;
-  padding-left: 1.1rem;
-}
-
-[data-nav="right"] .side-nav-group.has-children > a::after {
-  right: auto;
-  left: 0.45rem;
 }
 
 /* --- Theme Toggle --- */
@@ -2324,6 +2729,7 @@ ul.role-projects-list li a.project-ref:hover {
   color: var(--color-text-muted);
   border-top-color: var(--color-border);
   background: transparent;
+  overflow-wrap: anywhere;
 }
 
 /* --- Project Mermaid Diagrams (inside .project-gallery grid) --- */
@@ -2338,138 +2744,32 @@ ul.role-projects-list li a.project-ref:hover {
 
 /* --- Lightbox Overlay --- */
 .lightbox-overlay {
-  flex-direction: column;
   background: rgba(0, 0, 0, 0.85);
-  padding: 0;
+  /* Visibility must change synchronously for modal focus entry. */
+  transition-property: opacity;
 }
 
-.lightbox-overlay.active {
-  opacity: 1;
-  visibility: visible;
+/* Bound the grid's intrinsic image track as well as the media element. */
+.lightbox-overlay .wm-gallery-lightbox-content {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: auto;
+  align-self: stretch;
 }
 
 .lightbox-img {
-  max-width: 90vw;
-  max-height: 80vh;
   border-radius: var(--wm-radius-base, 8px);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
   border: none;
 }
 
 .lightbox-svg {
-  max-width: 90vw;
-  max-height: 80vh;
-  border-radius: var(--wm-radius-base, 8px);
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
   background: var(--color-tag-bg, #f8f8f8);
-  border: 1px solid var(--color-border, #e0e0e0);
-  padding: 1.5rem;
-  display: none;
+  border-color: var(--color-border, #e0e0e0);
 }
 
-.lightbox-svg svg {
-  display: block;
-  width: auto;
-  height: auto;
-  min-width: 60vw;
-  max-width: 85vw;
-  max-height: 72vh;
-}
-
-.lightbox-header {
-  position: absolute;
-  top: 1.25rem;
-  left: 50%;
-  transform: translateX(-50%);
-  text-align: center;
-  z-index: 1001;
-  white-space: nowrap;
-}
-
-.lightbox-project-name {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 0.95rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-
-.lightbox-project-date {
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 0.8rem;
-  margin-left: 0.75rem;
-}
-
-.lightbox-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #fff;
-  font-size: 0;
-  line-height: 0;
-  width: 3rem;
-  height: 3rem;
-  padding: 0;
-  border-radius: 50%;
-  cursor: pointer;
-  opacity: 0.7;
-  transition: opacity 0.15s ease, background 0.15s ease;
-  z-index: 1001;
-}
-
-.lightbox-nav:hover {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.lightbox-nav[disabled] {
-  opacity: 0.2;
-  cursor: default;
-  pointer-events: none;
-}
-
-.lightbox-prev {
-  left: 1.25rem;
-}
-
-.lightbox-next {
-  right: 1.25rem;
-}
-
-.lightbox-nav-icon {
-  width: 0.95rem;
-  height: 0.95rem;
-  border-top: 2.4px solid currentColor;
-  border-right: 2.4px solid currentColor;
-  display: block;
-}
-
-.lightbox-nav-icon--prev {
-  transform: translateX(-0.045rem) rotate(-135deg);
-  margin-left: 0;
-}
-
-.lightbox-nav-icon--next {
-  transform: translateX(0.045rem) rotate(45deg);
-  margin-right: 0;
-}
-
-.lightbox-caption {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 0.85rem;
-  margin-top: 0.75rem;
-  text-align: center;
-  max-width: 60ch;
-}
-
-.lightbox-counter {
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 0.75rem;
-  margin-top: 0.25rem;
+.project-gallery [role="button"]:focus-visible {
+  outline: 2px solid var(--wm-color-accent);
+  outline-offset: 3px;
 }
 
 /* =========================================================
@@ -2767,7 +3067,7 @@ ul.role-projects-list li a.project-ref:hover {
             </div>
         
             <div class="work-role" id="role-northwind-labs-senior-software-engineer-0">
-              <div class="role-header">
+              <div class="wm-entry-header role-header">
                 <h4>Senior Software Engineer</h4>
                 <span class="date">
                   Jan 2022
@@ -2803,7 +3103,7 @@ ul.role-projects-list li a.project-ref:hover {
             </div>
         
             <div class="work-role" id="role-pinecone-systems-software-engineer-0">
-              <div class="role-header">
+              <div class="wm-entry-header role-header">
                 <h4>Software Engineer</h4>
                 <span class="date">
                   Jun 2018
@@ -2834,7 +3134,7 @@ ul.role-projects-list li a.project-ref:hover {
         
           <h3 class="projects-subheading">Work-Related Projects</h3>
           <div class="project-entry" id="project-theme-token-library">
-            <div class="role-header">
+            <div class="wm-entry-header role-header">
               <h4>
                 <a href="https://github.com/example/theme-token-library">Theme Token Library</a>
               </h4>
@@ -2857,22 +3157,26 @@ ul.role-projects-list li a.project-ref:hover {
         </section>
         
         <!-- Lightbox overlay for project screenshots -->
-        <div class="wm-gallery-lightbox-overlay lightbox-overlay" id="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image preview">
-          <div class="lightbox-header" id="lightbox-header">
-            <span class="lightbox-project-name" id="lightbox-project-name"></span>
-            <span class="lightbox-project-date" id="lightbox-project-date"></span>
+        <div class="wm-gallery-lightbox-overlay wm-gallery-lightbox-viewer lightbox-overlay" id="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image preview" aria-hidden="true">
+          <div class="wm-gallery-lightbox-header" id="lightbox-header">
+            <span class="wm-gallery-lightbox-title" id="lightbox-project-name"></span>
+            <span class="wm-gallery-lightbox-meta" id="lightbox-project-date"></span>
           </div>
-          <button class="wm-gallery-lightbox-close lightbox-close" aria-label="Close preview">&times;</button>
-          <button class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous image">
-            <span class="lightbox-nav-icon lightbox-nav-icon--prev" aria-hidden="true"></span>
+          <button class="wm-gallery-lightbox-close lightbox-close" type="button" aria-label="Close preview">&times;</button>
+          <button class="wm-gallery-lightbox-nav wm-gallery-lightbox-nav-prev" id="lightbox-prev" type="button" aria-label="Previous image">
+            <span class="wm-gallery-lightbox-nav-icon" aria-hidden="true"></span>
           </button>
-          <button class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next image">
-            <span class="lightbox-nav-icon lightbox-nav-icon--next" aria-hidden="true"></span>
+          <button class="wm-gallery-lightbox-nav wm-gallery-lightbox-nav-next" id="lightbox-next" type="button" aria-label="Next image">
+            <span class="wm-gallery-lightbox-nav-icon" aria-hidden="true"></span>
           </button>
-          <img class="wm-gallery-lightbox-img lightbox-img" id="lightbox-img" src="" alt="" />
-          <div class="lightbox-svg" id="lightbox-svg"></div>
-          <p class="lightbox-caption" id="lightbox-caption"></p>
-          <span class="lightbox-counter" id="lightbox-counter"></span>
+          <div class="wm-gallery-lightbox-content">
+            <img class="wm-gallery-lightbox-img lightbox-img" id="lightbox-img" alt="" hidden />
+            <div class="wm-gallery-lightbox-svg lightbox-svg" id="lightbox-svg" hidden></div>
+          </div>
+          <div class="wm-gallery-lightbox-status" aria-live="polite" aria-atomic="true">
+            <p class="wm-gallery-lightbox-caption" id="lightbox-caption" hidden></p>
+            <span class="wm-gallery-lightbox-counter" id="lightbox-counter"></span>
+          </div>
         </div>
         <section class="section" id="skills">
           <h2>Skills</h2>
@@ -2900,7 +3204,7 @@ ul.role-projects-list li a.project-ref:hover {
         <section class="section" id="education">
           <h2>Education</h2>
           <div class="education-entry" id="education-oregon-state-university">
-            <div class="role-header">
+            <div class="wm-entry-header role-header">
               <h4>
                 Oregon State University
               </h4>
@@ -3016,6 +3320,8 @@ ul.role-projects-list li a.project-ref:hover {
         function updateNavPosLabel() {
           var current = html.getAttribute('data-nav');
           navPosBtn.innerHTML = current === 'right' ? '&#8592; Nav' : 'Nav &#8594;';
+          var list = document.querySelector('#side-nav > .wm-side-nav');
+          if (list) list.classList.toggle('wm-side-nav-end', current === 'right');
         }
         updateNavPosLabel();
         navPosBtn.addEventListener('click', function () {
@@ -3198,7 +3504,26 @@ ul.role-projects-list li a.project-ref:hover {
           function setExpandedSection(sectionId, expanded) {
             var li = sectionListItems[sectionId];
             if (!li) return;
-            li.classList.toggle('is-expanded', expanded);
+            var link = sectionLinks[sectionId];
+            if (!link.hasAttribute('aria-expanded')) return;
+            var subList = link.nextElementSibling;
+            if (!expanded && subList.contains(document.activeElement)) {
+              link.focus({ preventScroll: true });
+            }
+            link.setAttribute('aria-expanded', String(expanded));
+          }
+
+          function syncCurrentLocation() {
+            var current = subItemLinks.find(function (entry) {
+              return entry.link.classList.contains('active');
+            });
+            var currentLink = current ? current.link : Object.values(sectionLinks).find(function (link) {
+              return link.classList.contains('active');
+            });
+            nav.querySelectorAll('a').forEach(function (link) {
+              if (link === currentLink) link.setAttribute('aria-current', 'location');
+              else link.removeAttribute('aria-current');
+            });
           }
 
           function setActiveSection(sectionId) {
@@ -3210,6 +3535,7 @@ ul.role-projects-list li a.project-ref:hover {
                 setExpandedSection(id, id === sectionId);
               }
             });
+            syncCurrentLocation();
           }
 
           function setActiveSubItem(activeId) {
@@ -3228,17 +3554,19 @@ ul.role-projects-list li a.project-ref:hover {
                 }
               }
             });
+            syncCurrentLocation();
           }
 
           // Build nav links from rendered sections
           var ul = document.createElement('ul');
-          ul.className = 'wm-side-nav';
+          ul.className = 'wm-side-nav wm-side-nav-nested';
+          ul.classList.toggle('wm-side-nav-end', html.getAttribute('data-nav') === 'right');
           sections.forEach(function (section) {
             var h2 = section.querySelector('h2');
             if (!h2) return;
 
             var li = document.createElement('li');
-            li.className = 'side-nav-group';
+            li.className = 'wm-side-nav-group';
             sectionListItems[section.id] = li;
 
             var a = document.createElement('a');
@@ -3261,26 +3589,30 @@ ul.role-projects-list li a.project-ref:hover {
             if (EXPANDABLE_SECTION_IDS[section.id]) {
               var subItems = getSectionSubItems(section.id);
               if (subItems.length) {
-                li.classList.add('has-children');
                 var subList = document.createElement('ul');
-                subList.className = 'side-nav-sublist';
+                subList.className = 'wm-side-nav-sublist';
+                var subListId = section.id + '-nav-links';
+                while (document.getElementById(subListId)) subListId += '-nested';
+                subList.id = subListId;
+                a.setAttribute('aria-controls', subListId);
+                a.setAttribute('aria-expanded', 'false');
 
                 subItems.forEach(function (subItem) {
                   if (subItem.type === 'group-label') {
                     var labelLi = document.createElement('li');
-                    labelLi.className = 'side-nav-subgroup-label';
+                    labelLi.className = 'wm-side-nav-subgroup-label';
                     labelLi.textContent = subItem.label;
                     subList.appendChild(labelLi);
                     return;
                   }
 
                   var subLi = document.createElement('li');
-                  subLi.className = 'side-nav-subitem';
+                  subLi.className = 'wm-side-nav-subitem';
 
                   var subLink = document.createElement('a');
                   subLink.href = '#' + subItem.id;
                   subLink.textContent = subItem.label;
-                  subLink.className = 'side-nav-sublink';
+                  subLink.className = 'wm-side-nav-sublink';
 
                   subLink.addEventListener('click', function (e) {
                     e.preventDefault();
@@ -3764,68 +4096,124 @@ ul.role-projects-list li a.project-ref:hover {
         });
 
         var currentIndex = -1;
+        var returnFocus = null;
+        var inertElements = [];
+        var previousOverflow = '';
 
         function showItem(index) {
-          if (index < 0 || index >= items.length) return;
-          currentIndex = index;
+          if (index < 0 || index >= items.length) return false;
+          var focusedControl = document.activeElement;
           var el = items[index];
           var cap = el.querySelector('figcaption');
           var capText = cap ? cap.textContent : '';
 
           if (el.classList.contains('project-screenshot')) {
             var thumb = el.querySelector('img');
-            svgContainer.style.display = 'none';
+            svgContainer.hidden = true;
             svgContainer.innerHTML = '';
-            img.style.display = '';
+            img.hidden = false;
             img.src = thumb.src;
             img.alt = thumb.alt;
           } else {
             var svg = el.querySelector('.mermaid svg');
-            if (!svg) return;
-            img.style.display = 'none';
-            img.src = '';
-            svgContainer.innerHTML = '';
+            if (!svg) return false;
             var clone = svg.cloneNode(true);
+            if (!clone.hasAttribute('viewBox')) {
+              var width = clone.getAttribute('width') || '';
+              var height = clone.getAttribute('height') || '';
+              if (!/^\d+(?:\.\d+)?(?:px)?$/.test(width) ||
+                  !/^\d+(?:\.\d+)?(?:px)?$/.test(height) ||
+                  !Number.isFinite(parseFloat(width)) || !Number.isFinite(parseFloat(height)) ||
+                  parseFloat(width) <= 0 || parseFloat(height) <= 0) {
+                console.error('Cannot preview diagram without a viewBox or positive dimensions');
+                return false;
+              }
+              clone.setAttribute('viewBox', '0 0 ' + parseFloat(width) + ' ' + parseFloat(height));
+            }
             clone.removeAttribute('style');
             clone.removeAttribute('width');
             clone.removeAttribute('height');
+            clone.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            img.hidden = true;
+            img.removeAttribute('src');
+            svgContainer.innerHTML = '';
             svgContainer.appendChild(clone);
-            svgContainer.style.display = 'block';
+            svgContainer.hidden = false;
           }
 
+          currentIndex = index;
           caption.textContent = capText;
-          caption.style.display = capText ? 'block' : 'none';
+          caption.hidden = !capText;
           var proj = itemProjects[index];
           projectName.textContent = proj.name;
           projectDate.textContent = proj.date;
           counter.textContent = items.length > 1 ? (index + 1) + ' / ' + items.length : '';
           prevBtn.disabled = index === 0;
           nextBtn.disabled = index === items.length - 1;
-          prevBtn.style.display = items.length > 1 ? '' : 'none';
-          nextBtn.style.display = items.length > 1 ? '' : 'none';
+          prevBtn.hidden = items.length <= 1;
+          nextBtn.hidden = items.length <= 1;
+          if ((focusedControl === prevBtn && prevBtn.disabled) ||
+              (focusedControl === nextBtn && nextBtn.disabled)) {
+            overlay.querySelector('.lightbox-close').focus({ preventScroll: true });
+          }
+          return true;
+        }
+
+        function moveItem(step) {
+          for (var index = currentIndex + step; index >= 0 && index < items.length; index += step) {
+            if (showItem(index)) return;
+          }
         }
 
         function openLightbox(index) {
-          showItem(index);
-          overlay.classList.add('active');
+          if (!showItem(index)) return;
+          returnFocus = items[index];
+          previousOverflow = document.body.style.overflow;
+          overlay.classList.add('wm-active');
+          overlay.setAttribute('aria-hidden', 'false');
+          overlay.querySelector('.lightbox-close').focus({ preventScroll: true });
+          var branch = overlay;
+          while (branch !== document.body) {
+            Array.from(branch.parentElement.children).forEach(function (sibling) {
+              if (sibling !== branch && sibling instanceof HTMLElement && !sibling.inert) {
+                sibling.inert = true;
+                inertElements.push(sibling);
+              }
+            });
+            branch = branch.parentElement;
+          }
           document.body.style.overflow = 'hidden';
         }
 
         // Attach click handlers to each gallery item
         items.forEach(function (el, i) {
+          el.tabIndex = 0;
+          el.setAttribute('role', 'button');
+          var thumbnail = el.querySelector('img');
+          var figcaption = el.querySelector('figcaption');
+          var label = (thumbnail ? thumbnail.alt.trim() : '') ||
+            (figcaption ? figcaption.textContent.trim() : '') ||
+            (thumbnail ? 'image' : 'diagram');
+          el.setAttribute('aria-label', 'Preview ' + label);
           el.addEventListener('click', function () {
             openLightbox(i);
+          });
+          el.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openLightbox(i);
+            }
           });
         });
 
         prevBtn.addEventListener('click', function (e) {
           e.stopPropagation();
-          if (currentIndex > 0) showItem(currentIndex - 1);
+          moveItem(-1);
         });
 
         nextBtn.addEventListener('click', function (e) {
           e.stopPropagation();
-          if (currentIndex < items.length - 1) showItem(currentIndex + 1);
+          moveItem(1);
         });
 
         overlay.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
@@ -3833,18 +4221,36 @@ ul.role-projects-list li a.project-ref:hover {
           if (e.target === overlay) closeLightbox();
         });
         document.addEventListener('keydown', function (e) {
-          if (!overlay.classList.contains('active')) return;
+          if (!overlay.classList.contains('wm-active')) return;
           if (e.key === 'Escape') closeLightbox();
-          if (e.key === 'ArrowLeft' && currentIndex > 0) showItem(currentIndex - 1);
-          if (e.key === 'ArrowRight' && currentIndex < items.length - 1) showItem(currentIndex + 1);
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            moveItem(e.key === 'ArrowLeft' ? -1 : 1);
+          }
+          if (e.key === 'Tab') {
+            var buttons = Array.from(overlay.querySelectorAll('button:not(:disabled):not([hidden])'));
+            var first = buttons[0];
+            var last = buttons[buttons.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
         });
 
         function closeLightbox() {
-          overlay.classList.remove('active');
-          document.body.style.overflow = '';
-          img.src = '';
-          img.style.display = '';
-          svgContainer.style.display = 'none';
+          overlay.classList.remove('wm-active');
+          inertElements.forEach(function (el) { el.inert = false; });
+          inertElements = [];
+          document.body.style.overflow = previousOverflow;
+          if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
+          overlay.setAttribute('aria-hidden', 'true');
+          img.removeAttribute('src');
+          img.hidden = true;
+          svgContainer.hidden = true;
           svgContainer.innerHTML = '';
           currentIndex = -1;
         }
