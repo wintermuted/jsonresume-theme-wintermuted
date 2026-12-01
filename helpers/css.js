@@ -9,10 +9,12 @@ const stylesheets = [
   'styles/components/button.css',
   'styles/components/tag.css',
   'styles/components/list.css',
+  'styles/components/heading-anchor.css',
   'styles/components/separator.css',
   'styles/components/side-nav.css',
   'styles/components/layout.css',
   'styles/components/gallery.css',
+  'styles/components/editorial-label.css',
 ];
 
 export function sharedCss() {

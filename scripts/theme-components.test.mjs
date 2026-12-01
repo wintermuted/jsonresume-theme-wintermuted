@@ -103,6 +103,27 @@ test('both project categories render mixed, image-only, diagram-only and absent 
   assert.match(html, /class="wm-gallery-lightbox-img lightbox-img"/);
 });
 
+test('editorial labels opt in without changing semantic headings or ordinary metadata', () => {
+  const html = render(resume);
+  for (const label of ['Key Projects', 'Skills', 'Relevant Positions']) {
+    assert.ok(html.includes(`<span class="wm-editorial-label role-projects-label">${label}</span>`));
+  }
+  for (const category of ['Work-Related Projects', 'Open Source Projects']) {
+    assert.ok(html.includes(`<h3 class="wm-editorial-label projects-subheading">${category}</h3>`));
+  }
+  const labels = [...html.matchAll(/<(\w+)\b[^>]*class="[^"]*\bwm-editorial-label\b[^"]*"[^>]*>/g)];
+  assert.ok(labels.length >= 5);
+  assert.ok(labels.every(([, tag]) => tag === 'span' || tag === 'h3'));
+  assert.doesNotMatch(html, /class="[^"]*(?:date|location|label|position)[^"]*\bwm-editorial-label\b/);
+  assert.doesNotMatch(html, /class="[^"]*\bwm-editorial-label\b[^"]*\b(?:date|location|position)\b/);
+  const localCss = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(localCss, /\.role-projects-label\s*\{/);
+  const categoryRule = /\.projects-subheading\s*\{([^}]+)\}/.exec(localCss)[1];
+  assert.match(categoryRule, /margin:/);
+  assert.match(categoryRule, /border-top:/);
+  assert.doesNotMatch(categoryRule, /font-|text-transform|letter-spacing|color:/);
+});
+
 test('shared entries preserve category order, work-only role links and optional content', () => {
   const project = {
     entity: resume.work[0].name, startDate: '2023-01-01', endDate: '2023-12-01',

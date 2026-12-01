@@ -228,46 +228,13 @@ h4 {
   font-weight: 500;
 }
 
-/* --- Heading Anchor Links --- */
-.heading-anchor {
-  position: absolute;
-  left: -1.25em;
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  opacity: 0;
-  font-weight: 400;
-  transition: opacity 0.15s ease;
-  cursor: pointer;
-}
-
-h2 .heading-anchor {
-  font-size: 0.75rem;
-  left: -1.5em;
-}
-
-h3 .heading-anchor,
-h4 .heading-anchor {
-  font-size: inherit;
-}
-
-h2:hover .heading-anchor,
-h3:hover .heading-anchor,
-h4:hover .heading-anchor,
-.heading-anchor:focus {
-  opacity: 0.5;
-}
-
-.heading-anchor:hover {
-  opacity: 1 !important;
-}
-
-h2, h3, h4 {
-  position: relative;
-}
-
-h2 {
-  /* sticky overrides relative for section headings */
+/* Keep shared permalink gutters compatible with sticky section padding. */
+h2.wm-heading {
   position: sticky;
+}
+
+h2.wm-heading > .wm-heading-anchor {
+  inset-block-start: 0.5rem;
 }
 
 p {
@@ -445,15 +412,6 @@ ul.keywords {
   flex-wrap: wrap;
 }
 
-.role-projects-label {
-  font-size: 0.7rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
 ul.role-projects-list {
   list-style: none;
   padding: 0;
@@ -526,11 +484,6 @@ ul.role-projects-list li a.project-ref:hover {
   margin: 1.35rem 0 0.85rem;
   padding-top: 0.85rem;
   border-top: 1px solid var(--color-border);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  font-weight: 600;
-  color: var(--color-text-muted);
 }
 
 #projects > .projects-subheading:first-of-type {
@@ -851,8 +804,17 @@ ul.role-projects-list li a.project-ref:hover {
     display: none;
   }
 
-  .heading-anchor {
+  .wm-heading-anchor {
     display: none;
+  }
+
+  .wm-heading {
+    padding-inline-start: 0;
+    min-block-size: 0;
+  }
+
+  .wm-editorial-label {
+    color: var(--color-text-secondary);
   }
 
   .side-nav {
@@ -899,7 +861,7 @@ ul.role-projects-list li a.project-ref:hover {
     display: none;
   }
 
-  h2 {
+  h2, h2.wm-heading {
     position: static;
     border-bottom-color: #ccc;
     background: #fff;

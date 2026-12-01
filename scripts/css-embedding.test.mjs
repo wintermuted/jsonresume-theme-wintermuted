@@ -104,9 +104,11 @@ test('selection embeds complete public sheets in original order ahead of unchang
   const sheets = [
     'styles/tokens.css', 'styles/base.css', 'styles/components/button.css',
     'styles/components/tag.css', 'styles/components/list.css',
+    'styles/components/heading-anchor.css',
     'styles/components/separator.css', 'styles/components/side-nav.css',
     'styles/components/layout.css',
     'styles/components/gallery.css',
+    'styles/components/editorial-label.css',
   ];
   const expected = sheets.map(sheet =>
     fs.readFileSync(new URL(import.meta.resolve(`@wintermuted/ui-theme/${sheet}`)), 'utf8')

@@ -4,7 +4,7 @@
 
   {{#with (projectsByCategory resume.projects "work") as |workProjects|}}
   {{#if workProjects.length}}
-  <h3 class="projects-subheading">Work-Related Projects</h3>
+  <h3 class="wm-editorial-label projects-subheading">Work-Related Projects</h3>
   {{#each workProjects}}
 {{> project-entry showPositions=true}}
   {{/each}}
@@ -13,7 +13,7 @@
 
   {{#with (projectsByCategory resume.projects "open-source") as |openSourceProjects|}}
   {{#if openSourceProjects.length}}
-  <h3 class="projects-subheading">Open Source Projects</h3>
+  <h3 class="wm-editorial-label projects-subheading">Open Source Projects</h3>
   {{#each openSourceProjects}}
 {{> project-entry showPositions=false}}
   {{/each}}

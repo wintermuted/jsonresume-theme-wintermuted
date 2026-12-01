@@ -400,6 +400,129 @@ test('viewer skips failed diagrams in either direction and labels screenshots fr
   await expect(dialog.locator('.wm-gallery-lightbox-caption')).toHaveText('Empty-alt screenshot caption');
 });
 
+test('shared heading permalinks retain real targets, keyboard focus, sticky placement and URL history', async ({ page }) => {
+  // Expanded content leaves room for a pinned heading below the tall mobile header.
+  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  const anchors = page.locator('.wm-heading > a.wm-heading-anchor');
+  expect(await anchors.count()).toBeGreaterThan(10);
+  const contract = await anchors.evaluateAll(links => links.map(link => {
+    const heading = link.parentElement.cloneNode(true);
+    heading.querySelector('.wm-heading-anchor').remove();
+    return {
+      href: link.getAttribute('href'),
+      name: link.getAttribute('aria-label'),
+      text: heading.textContent.trim(),
+      matches: document.querySelectorAll(link.getAttribute('href')).length,
+      tag: link.parentElement.tagName,
+    };
+  }));
+  for (const link of contract) {
+    expect(link.matches).toBe(1);
+    expect(link.name).toBe('Link to ' + link.text);
+    expect(['H2', 'H3', 'H4']).toContain(link.tag);
+  }
+  const heading = page.locator('#experience > h2');
+  const link = heading.locator(':scope > a');
+  await expect(heading).toHaveClass('wm-heading');
+  await expect(heading).toHaveCSS('position', 'sticky');
+  await expect(link).toHaveAttribute('href', '#experience');
+  await expect(link).toHaveCSS('opacity', '1');
+  await expect(link).toHaveCSS('transition-duration', '0s');
+  await link.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  await expect(link).toHaveCSS('outline-style', 'solid');
+  await expect(link).toHaveCSS('outline-width', '2px');
+  await expect(link).toHaveCSS('text-decoration-line', 'underline');
+  const historyLength = await page.evaluate(() => history.length);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#experience$/);
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  // Move past the section's scroll-margin to exercise the sticky threshold.
+  await heading.evaluate(element => scrollTo({
+    top: element.closest('.section').offsetTop + 100, behavior: 'instant',
+  }));
+  await expect.poll(() => heading.evaluate(element =>
+    Math.abs(element.getBoundingClientRect().top - parseFloat(getComputedStyle(element).top))))
+    .toBeLessThan(1);
+  await page.locator('#company-northwind-labs h3 > a.wm-heading-anchor').click();
+  await expect(page).toHaveURL(/#company-northwind-labs$/);
+  const roleLink = page.locator('.work-role h4 > a.wm-heading-anchor').first();
+  const roleHref = await roleLink.getAttribute('href');
+  await roleLink.focus();
+  await page.keyboard.press('Enter');
+  expect(new URL(page.url()).hash).toBe(roleHref);
+  await page.reload();
+  expect(new URL(page.url()).hash).toBe(roleHref);
+  await expect(page.locator('.work-role h4 > a.wm-heading-anchor').first()).toHaveAttribute('href', roleHref);
+  await noOverflow(page);
+});
+
+test('shared editorial labels wrap at narrow widths and keep mixed-case metadata and light print', async ({ page }, testInfo) => {
+  const dark = testInfo.project.name.endsWith('-dark');
+  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  const labels = page.locator('.wm-editorial-label');
+  expect(await labels.count()).toBe(4);
+  for (const label of await labels.all()) {
+    await expect(label).toHaveCSS('font-size', '14px');
+    await expect(label).toHaveCSS('font-weight', '500');
+    await expect(label).toHaveCSS('line-height', '22.4px');
+    await expect(label).toHaveCSS('letter-spacing', '0.84px');
+    await expect(label).toHaveCSS('color', dark ? 'rgb(184, 184, 184)' : 'rgb(53, 53, 53)');
+    await expect(label).toHaveCSS('white-space', 'normal');
+    await expect(label).toHaveCSS('overflow-wrap', 'anywhere');
+  }
+  for (const selector of ['.date', '.header-name .label', '.work-role h4']) {
+    await expect(page.locator(selector).first()).toHaveCSS('text-transform', 'none');
+  }
+  await page.setViewportSize({ width: 320, height: 844 });
+  const longHeading = page.locator('.project-entry h4').first();
+  await longHeading.evaluate(heading => {
+    const link = heading.querySelector('.wm-heading-anchor');
+    heading.replaceChildren(link, document.createTextNode('LongUnbrokenProjectReference'.repeat(8)));
+  });
+  const longLabel = labels.first();
+  await longLabel.evaluate(label => { label.textContent = 'LongUnbrokenEditorialLabel'.repeat(8); });
+  for (const direction of ['ltr', 'rtl']) {
+    await page.locator('html').evaluate((element, value) => { element.dir = value; }, direction);
+    await noOverflow(page);
+    const bounds = await longHeading.evaluate(heading => {
+      const box = heading.getBoundingClientRect();
+      const marker = heading.querySelector('.wm-heading-anchor').getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(heading.lastChild);
+      return {
+        left: box.left, right: box.right, height: box.height,
+        markerLeft: marker.left, markerRight: marker.right,
+        firstLine: [...range.getClientRects()][0].toJSON(),
+      };
+    });
+    expect(bounds.height).toBeGreaterThan(40);
+    expect(bounds.markerLeft).toBeGreaterThanOrEqual(bounds.left);
+    expect(bounds.markerRight).toBeLessThanOrEqual(bounds.right);
+    if (direction === 'ltr') expect(bounds.firstLine.left).toBeGreaterThanOrEqual(bounds.markerRight);
+    else expect(bounds.firstLine.right).toBeLessThanOrEqual(bounds.markerLeft);
+    expect(await longLabel.evaluate(label => label.getBoundingClientRect().height)).toBeGreaterThan(44);
+  }
+  await page.emulateMedia({ forcedColors: 'active' });
+  const marker = longHeading.locator('.wm-heading-anchor');
+  await marker.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(marker).toBeFocused();
+  await expect(marker).toHaveCSS('outline-style', 'solid');
+  await page.emulateMedia({ forcedColors: 'none', media: 'print' });
+  for (const anchor of await page.locator('.wm-heading-anchor').all()) await expect(anchor).toBeHidden();
+  for (const label of await labels.all()) {
+    await expect(label).toBeVisible();
+    await expect(label).toHaveCSS('color', 'rgb(53, 53, 53)');
+  }
+  await expect(longHeading).toHaveCSS('padding-inline-start', '0px');
+  await expect(page.locator('#experience > h2')).toHaveCSS('position', 'static');
+});
+
 test('entry header layout reuses shared flex rules without adopting metadata typography', async ({ page }, testInfo) => {
   const headers = page.locator('.role-header');
   for (const header of await headers.all()) {

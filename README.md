@@ -21,7 +21,7 @@ npm install jsonresume-theme-wintermuted
 ```
 
 The shared `@wintermuted/ui-theme` package is installed automatically as a dependency of this theme.
-It is pinned to the official `2.2.1` GitHub release tarball, with its integrity
+It is pinned to the official `2.3.0` GitHub release tarball, with its integrity
 recorded in `package-lock.json`. Installation requires access to GitHub release
 assets rather than npm registry metadata for this dependency. To upgrade it,
 select a versioned asset from the upstream release and regenerate the lockfile;
@@ -32,9 +32,12 @@ version. It does not silently fall back to another source.
 
 ### Shared presentation contracts
 
-The `ui-theme@2.2.1` release asset was retrieved and checked against its official
+The `ui-theme@2.3.0` release asset was retrieved and checked against its official
 SHA-256 digest:
-`d6fea52ca63cbc2c2f07a04f192f33ef7bda29029456528f03b94bbe04a56797`.
+`aa6903bddbeff87c468d12ef162bbc39021d83263fbaad397bb48055df450f07`.
+Source: [official release asset](https://github.com/wintermuted/wintermuted-ui/releases/download/ui-theme%402.3.0/wintermuted-ui-theme-2.3.0.tgz),
+published December 1, 2026. Its downloaded bytes also match the lockfile's
+SHA-512 integrity; failed aggregate release runs do not invalidate this asset.
 The installed public CSS and packaged consumer guide, not unreleased upstream
 source, define the contracts consumed here:
 
@@ -53,6 +56,18 @@ source, define the contracts consumed here:
   `role-header` hooks retain heading margins and mobile layout; date typography,
   helpers, nowrap and print policy are unchanged. Shared date/meta typography
   is deliberately not applied.
+- Existing permalink-bearing section/company/entry headings use `.wm-heading`
+  and direct-child `a.wm-heading-anchor` links from public `heading-anchor.css`.
+  The resume still supplies IDs, accessible names, insertion, replace-history
+  navigation and scroll targets. Local rules preserve sticky section headings
+  and align their marker with the padded heading text.
+- Repeated "Key Projects", "Skills" and "Relevant Positions" spans, plus project
+  category `h3` headings, use `.wm-editorial-label` from public
+  `editorial-label.css`. They intentionally become 0.875rem, secondary text,
+  weight 500, line-height 1.6 and tracking 0.06em, with normal/anywhere wrapping.
+  Their semantic levels, local margins/borders and surrounding layout remain.
+  Dates, positions, professional labels, navigation and viewer metadata do not
+  opt in. Section headings retain their existing typography.
 
 The nested navigation has brighter secondary labels/sublinks and shared CSS
 chevrons. The viewer intentionally has brighter wrapping metadata/captions,
@@ -63,10 +78,13 @@ make visibility immediate for reliable modal focus entry. Gallery captions can
 break unbroken references. Application spacing, sticky/mobile placement, print,
 summary/detail behavior, scrolling and Game of Life remain local.
 
-Heading permalinks and editorial labels remain local: neither
-`.wm-heading-anchor` nor `.wm-editorial-label` exists in the verified `2.2.1`
-artifact, and no newer official theme release was available at adoption time.
-Do not reference those APIs until a retrievable release is verified.
+Permalink markers are now visible at rest in an inside, logical-start gutter
+instead of hidden at negative offsets. Shared hover/focus underline, keyboard
+focus ring, forced-color treatment and motion-free appearance apply, including
+on touch layouts. Print hides markers, removes their gutter/minimum height,
+keeps section headings non-sticky, and forces editorial labels to local light
+secondary text even when the screen theme is dark. Only selected public CSS
+sheets are embedded; no additional shared JavaScript/controller is loaded.
 
 For local development before publish:
 
@@ -153,6 +171,13 @@ separation. Directional navigation skips unrendered or invalid diagrams without
 changing direct-open rejection; screenshot preview labels fall back to visible
 captions when alternative text is empty or missing. Viewer image/SVG captures
 are retained as evidence, not baselines.
+Typography cases additionally check direct-child permalink semantics/targets,
+accessible names, native keyboard activation/focus, replace-history URLs,
+fragment reload, sticky placement, wrapping and inside-gutter bounds at 320px
+in LTR/RTL, forced-color focus, editorial typography and light-print visibility.
+The label/heading adoption intentionally changes screen and print captures;
+existing Linux baselines must be captured and reviewed in the pinned CI
+environment before merging, never regenerated on Windows.
 On Windows, `npx playwright test --ignore-snapshots` exercises these assertions
 without comparing or rewriting the Linux baselines. It does not establish that
 the Linux visual gate passes: intentional visual changes require the CI
