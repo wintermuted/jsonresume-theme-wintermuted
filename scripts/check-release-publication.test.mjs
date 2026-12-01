@@ -55,7 +55,7 @@ test('permanently absent publication exhausts bounded requests and waits', async
     fetchMetadata: async () => { requests++; return { status: 404 }; },
     wait: async delay => { waits.push(delay); },
     reportProgress: message => { progress.push(message); },
-  }), /not visible on npm after 12 attempts; no release markers will be pushed/);
+  }), /not visible on npm after 12 attempts; no GitHub release will be created/);
   assert.equal(requests, 12);
   assert.deepEqual(waits, Array(11).fill(10_000));
   assert.deepEqual(timeouts, Array(12).fill(10_000));
@@ -167,12 +167,12 @@ test('CLI emits GitHub outputs only for successful checks and exits nonzero on f
     assert.match(result.stderr, /lookup failed|not visible/);
     if (status === 404) {
       assert.match(result.stderr, /attempt 11\/12/);
-      assert.match(result.stderr, /after 12 attempts; no release markers will be pushed/);
+      assert.match(result.stderr, /after 12 attempts; no GitHub release will be created/);
     }
   }
 });
 
-test('workflow enables OIDC before publishing and verifies contents before markers', () => {
+test('workflow reserves source, publishes the exact archive via OIDC and verifies before GitHub release', () => {
   const workflow = readFileSync(new URL('../.github/workflows/publish-release.yml', import.meta.url), 'utf8');
   assert.match(workflow, /id-token: write/);
   assert.match(workflow, /if: github.ref == 'refs\/heads\/main'/);
@@ -183,9 +183,15 @@ test('workflow enables OIDC before publishing and verifies contents before marke
   assert.match(workflow, /if: steps.preflight.outputs.publish == 'true'/);
   assert.match(workflow, /NODE_AUTH_TOKEN: ""/);
   assert.doesNotMatch(workflow, /secrets\.NPM_TOKEN|continue-on-error|always\(\)/);
-  const steps = ['Update package version files', 'Check package publication', 'Publish to npm',
-    'Verify published package before release markers', 'Push version commit to main',
-    'Create and push tag', 'Create GitHub release'];
+  assert.match(workflow, /ref: main/);
+  assert.match(workflow, /cancel-in-progress: false/);
+  assert.match(workflow, /node scripts\/prepare-release\.mjs >> "\$GITHUB_OUTPUT"/);
+  assert.match(workflow, /npm pack --json --ignore-scripts --pack-destination "\$RUNNER_TEMP"/);
+  assert.match(workflow, /npm publish "\$RELEASE_TARBALL" --ignore-scripts --access public --provenance --registry=https:\/\/registry\.npmjs\.org/);
+  assert.match(workflow, /--verify-tag/);
+  const steps = ['Test release and theme behavior', 'Reserve release version and source',
+    'Pack exact release artifact and check publication', 'Publish to npm',
+    'Verify published package before GitHub release', 'Create GitHub release'];
   for (let index = 1; index < steps.length; index++) {
     assert.ok(workflow.indexOf(`- name: ${steps[index - 1]}`) < workflow.indexOf(`- name: ${steps[index]}`));
   }

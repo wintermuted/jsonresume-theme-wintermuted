@@ -319,11 +319,11 @@ authenticate using OIDC, even with `id-token: write` and `--provenance`.
 Release flow:
 
 1. Merge or push changes to `main`.
-2. The `Publish And Release` workflow selects the higher of the next patch after the latest `v*` tag and the explicit `package.json` version (canonical stable `major.minor.patch`). Without a tag, the automatic baseline is `0.1.0`.
-3. The workflow updates `package.json` and `package-lock.json`, creates a local version commit, and publishes the package to npm.
-4. It verifies the exact version's registry SHA-512 integrity against the local package, then pushes the version commit to `main`.
-5. The workflow creates and pushes the matching `v<version>` tag.
-6. The workflow creates the corresponding GitHub release.
+2. The serialized `Publish And Release` workflow checks out current `main`, even for queued pushes or manual recovery, installs dependencies and runs `npm test`.
+3. It reads stable versions directly from `registry.npmjs.org` and canonical `v<major.minor.patch>` tags. It selects the next patch above both, or an explicit higher `package.json` version. With neither tags nor published versions, the baseline is `0.1.0`. Prereleases and unrelated tags are ignored.
+4. It updates `package.json` and both lockfile root versions, commits them, and atomically pushes `main` and the matching tag **before** publication. The tag reserves immutable source; it is not proof of npm publication. A concurrent `main` update rejects both pushes and stops publishing; a fresh dispatch then includes the newer source. The bot's `[skip ci]` commit uses `GITHUB_TOKEN` and does not recursively trigger publishing.
+5. It packs one real tarball with lifecycle scripts disabled, checks its exact version and SHA-512 integrity on npm, and publishes that same tarball using OIDC.
+6. Only after the public registry reports identical package contents does it create the GitHub release. An existing release is left intact.
 
 No long-lived `NPM_TOKEN` secret is required. A package maintainer must verify
 the npm package's **Settings > Trusted publishing** connection: GitHub user
@@ -333,7 +333,16 @@ The connection must allow direct `npm publish`, not just staging. An unvalidated
 connection expires after two days; recreate it if expired. These private
 package-side settings cannot be verified or repaired in repository code.
 
-Only `main` runs the release job, including manual dispatches. Pre-publication
+The workflow needs `contents: write` for its version commit and tag reservation,
+and `id-token: write` for npm. Branch rules must permit the Actions bot's
+fast-forward version push; no force push, PAT, or new secret is used. Current
+`Protect Main` rules prohibit deletion/non-fast-forward pushes but do not require
+a PR for this bot commit. If that policy changes, a maintainer must permit the
+release actor or switch the repository to a reviewed version-PR process.
+
+Only `main` runs the release job, including manual dispatches. Version selection
+fails closed on registry errors or malformed metadata; only 404 means a new
+package. Pre-publication exact-version
 lookup remains a single request (30-second timeout); only HTTP 404 permits
 publication. After publication (or a matching skip), HTTP 404 is retried up to
 12 requests, 10 seconds apart, with a 10-second timeout per request including
@@ -341,51 +350,49 @@ the response body. The total request-and-wait budget is at most 230 seconds
 (3 minutes 50 seconds), plus scheduling overhead. Retry progress goes to stderr;
 exhaustion fails without success output. HTTP errors other than 404, network
 errors/timeouts, invalid metadata, and integrity mismatches fail immediately,
-without retries. An existing version is
+without retries. An existing reserved version is
 skipped only when its SHA-512 integrity matches the local packed contents.
 After publication (or a matching skip), verification must succeed before the
-version commit, tag, or release is pushed. No credentials are tested with
+GitHub release is created. The reservation remains available for recovery if
+publication or verification fails. No credentials are tested with
 `npm whoami`, which does not validate OIDC permissions.
 
-The [2026-11-30 release run](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46482915509)
-successfully submitted `0.1.1` with provenance, then failed on an immediate
-registry 404 while npm reported processing the package. Authentication succeeded;
-do not change account settings to address this propagation delay. Version `0.1.1`
-may already be published and is immutable. No version commit, tag, or GitHub
-release was pushed by that run.
+### Publication gap diagnosed on 2026-12-01
 
-The subsequent [release run](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46491052255)
-confirmed that npm's `0.1.1` contents differ from the current packed release and
-correctly refused release markers. The manifests are manually advanced to
-`0.1.2` to leave the immutable `0.1.1` package untouched; no historical source
-tag is reconstructed. The version selector preserves this explicit higher
-version instead of resetting it to `0.1.1` from the last tag, `v0.1.0`.
+The [successful `0.1.4` run](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46520397230)
+published to the public npm registry and verified identical contents before
+creating its GitHub release. A local `npm view` reporting only `0.1.0` used
+`packagefeedproxy.microsoft.io`, not the authoritative registry. Check explicit
+public npm metadata before concluding GitHub releases were never published.
 
-For an immutable-version collision, inspect the exact public npm registry
-metadata and GitHub refs, choose an unused higher stable version, then run:
-
-```powershell
-npm version 0.1.2 --no-git-tag-version --ignore-scripts
-```
-
-Substitute the chosen unused version; commit both `package.json` and
-`package-lock.json`. Merging to `main` triggers publishing at that version.
-The workflow does not blindly skip occupied versions: name, version and
-integrity checks still fail closed on different published contents. Do not
-republish the occupied version, invent its source tag, or bypass those checks.
-After the new release is tagged, ordinary changes again advance one patch.
+The [`0.1.5` run](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46712206696)
+reported publication success but exhausted the registry propagation wait, leaving
+no version commit or tag. The [next source-change run](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46730639178)
+selected `0.1.5` again from `v0.1.4`, found different immutable contents on npm,
+and correctly stopped. This stranded subsequent source updates.
+Registry-aware selection now advances past occupied versions without inventing
+historical tags or overwriting packages. Reservation before publication prevents
+the same unrecorded-source failure for future releases. Packing only once also
+ensures the artifact checked is the artifact actually submitted.
 
 Do not rerun a failed historical run: it retains the old workflow.
-If publication succeeds but verification or a later
-push fails, inspect npm metadata and GitHub refs before manually dispatching the
-current workflow on `main`. Recovery can skip an identical published package;
-a different package at that immutable version fails rather than producing a
-misleading release. If the tag already exists but the GitHub release is missing,
-reconcile that specific release manually; a new dispatch computes the next patch.
+If publication, verification, or GitHub release creation fails, manually dispatch
+the current workflow on `main`. If `HEAD` is still the reserved tag's commit,
+recovery uses that same version: it publishes if absent, skips an identical
+published tarball, and completes a missing GitHub release without another bump.
+Changed source on `main` gets a new patch above every reservation and published
+stable version instead. A reservation missing from npm but older than an already
+published version fails rather than moving `latest` backwards.
+Different contents at an existing reservation always fail closed: inspect the
+package/refs, then commit a corrected higher version to both manifests to start
+a new reservation. Never move/delete a published tag or overwrite npm contents.
+Queued pushes may coalesce into the newest `main` source rather than releasing
+each intermediate commit individually.
+
 No live publication, tag/release mutation, or publishing rerun is needed for
 development validation. `npm test` covers offline registry failures, integrity
-mismatches, recovery, automatic/manual version selection, and the
-publication-before-marker ordering.
+mismatches, numeric registry-aware selection, local-bare-repository atomic pushes,
+concurrent source changes, clean-clone recovery and workflow step ordering.
 
 ## Shared theme dependency updates
 

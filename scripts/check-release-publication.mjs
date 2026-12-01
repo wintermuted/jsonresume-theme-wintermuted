@@ -22,7 +22,7 @@ export async function checkPublication(pack, {
     if (response.status === 404) {
       if (!requirePublished) return true;
       if (attempt === attempts) {
-        throw new Error(`${name}@${version} is not visible on npm after ${attempts} attempts; no release markers will be pushed.`);
+        throw new Error(`${name}@${version} is not visible on npm after ${attempts} attempts; no GitHub release will be created.`);
       }
       reportProgress(`${name}@${version} is not visible on npm (attempt ${attempt}/${attempts}); retrying in 10 seconds.`);
       await wait(10_000);
@@ -31,7 +31,7 @@ export async function checkPublication(pack, {
     if (!response.ok) throw new Error(`npm registry lookup failed: HTTP ${response.status}.`);
     const metadata = await response.json();
     if (metadata?.name !== name || metadata.version !== version || metadata.dist?.integrity !== integrity) {
-      throw new Error(`${name}@${version} registry contents do not match the packed release; refusing release markers.`);
+      throw new Error(`${name}@${version} registry contents do not match the packed release; refusing GitHub release.`);
     }
     return false;
   }
