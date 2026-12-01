@@ -31,6 +31,55 @@ To try the unpublished theme from a separate consumer project:
 npm install ../jsonresume-theme-wintermuted
 ```
 
+## Packed-consumer gate
+
+**CI Build / validate-package** runs `npm run test:package` after the Node tests
+on pull requests, pushes to `main`, and manual workflow dispatches. This replaces
+the package dry-run; browser checks and publishing remain separate. There is no
+schedule, publication, or additional permission grant.
+
+The runner uses `npm pack --ignore-scripts` to create the actual theme tarball,
+then installs it in an OS temporary directory outside the checkout. A generated
+v3 consumer lock projects the repository lock's non-development dependency tree,
+preserving exact versions, resolved URLs and integrities, including the official
+shared-theme release tarball. The packed theme has its own SHA-512 lock entry.
+The consumer declares the runtime dependencies at its root to preserve that
+locked tree; this is deliberately not a fresh semver-resolution test.
+`npm ci --ignore-scripts --bin-links=false` must leave the lock unchanged, and installed versions
+must match. Missing or incompatible lock entries fail rather than falling back
+to newer dependencies.
+
+A copied, self-contained verifier imports only the installed package. It checks
+both project categories, present/absent relevant-position links, escaping,
+consumer-local image inlining, exact nested-partial multiline Mermaid source
+(allowing the existing outer page indentation in full HTML), required
+templates/helpers/assets, and selectively embedded shared/local CSS without
+unresolved templates or actual CSS imports. No fixture or renderer is imported
+from the checkout. Ancestor `node_modules`, installed symlinks/junctions and
+escaping realpaths are rejected; `NODE_PATH` and `NODE_OPTIONS` are removed.
+Global CommonJS search paths are disabled in verifier processes. All source
+helpers and partials must appear in both the pack manifest and installed tree.
+The negative control deletes `project-gallery.hbs` only in the installed copy
+and requires a fresh render process to fail specifically at that missing partial.
+All temporary files are removed on success or failure; install/render errors and
+command timeouts fail the check. Forced process termination can bypass cleanup.
+
+Run the same bounded smoke check locally:
+
+```bash
+npm run test:package
+```
+
+It needs network access to the locked artifact URLs but no source-checkout
+`node_modules`. CI logs retain package identity, SHA-512, file/dependency counts,
+Node/npm versions and negative-control evidence. This proves the exercised
+packed artifact can render standalone HTML with installed locked dependencies,
+not npm registry publication, a minimal dependency layout, an adversarial
+filesystem sandbox, browser/visual correctness, or offline availability of
+fonts, Mermaid and other remote media. Existing focused tests remain the
+detailed behavior/CSS contract; this smoke check is intentionally not a second
+full suite and never invokes `npm test`.
+
 ## Browser regression gate
 
 **CI Build** runs the actual `render()` output with embedded shared/local CSS
