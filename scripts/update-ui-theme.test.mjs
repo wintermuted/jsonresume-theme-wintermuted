@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
-  compareVersions, updateTheme, validateDispatch, validatePublication, validateUpdate,
+  compareVersions, dependencyVersion, updateTheme, validateDispatch, validatePublication, validateUpdate,
 } from './update-ui-theme.mjs';
 
 const packageName = '@wintermuted/ui-theme';
@@ -139,6 +139,38 @@ test('version precedence is numeric and includes major releases', () => {
   assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
   assert.equal(compareVersions('0.9.9', '0.10.0'), -1);
   assert.equal(compareVersions('999999999999999999.0.0', '999999999999999998.0.0'), 1);
+});
+
+test('dependency versions accept only stable pins or matching official release assets', () => {
+  const asset = 'https://github.com/wintermuted/wintermuted-ui/releases/download/ui-theme%402.2.1/wintermuted-ui-theme-2.2.1.tgz';
+  assert.equal(dependencyVersion('2.2.1'), '2.2.1');
+  assert.equal(dependencyVersion(asset), '2.2.1');
+  for (const invalid of [
+    asset.replace('theme-2.2.1', 'theme-2.2.0'),
+    asset.replace('github.com', 'example.com'),
+    asset + '?download=1', asset + '\n', 'file:theme.tgz', '^2.2.1',
+  ]) assert.throws(() => dependencyVersion(invalid));
+});
+
+test('release asset pins skip older dispatches and can advance to registry-verified releases', async (t) => {
+  const packages = structuredClone(before);
+  const asset = 'https://github.com/wintermuted/wintermuted-ui/releases/download/ui-theme%400.21.3/wintermuted-ui-theme-0.21.3.tgz';
+  packages.manifest.dependencies[packageName] = asset;
+  packages.lock.packages[''].dependencies[packageName] = asset;
+  packages.lock.packages[packagePath].resolved = asset;
+  const skipped = harness(t, { event: event('0.21.3') });
+  writePackages(skipped.directory, packages);
+  assert.match(await skipped.run(), /equal or newer/);
+  assert.equal(skipped.npmCalls.length, 0);
+  const updated = harness(t);
+  writePackages(updated.directory, packages);
+  await updated.run();
+  assert.ok(updated.calls.some(call => call.name === 'createPull'));
+  const mismatched = harness(t);
+  packages.lock.packages[packagePath].version = '0.21.2';
+  writePackages(mismatched.directory, packages);
+  await assert.rejects(mismatched.run(), /locked version is out of sync/);
+  assert.equal(mismatched.npmCalls.length, 0);
 });
 
 test('publication requires the exact registry version, tarball and integrity', () => {
