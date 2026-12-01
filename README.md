@@ -21,6 +21,14 @@ npm install jsonresume-theme-wintermuted
 ```
 
 The shared `@wintermuted/ui-theme` package is installed automatically as a dependency of this theme.
+It is pinned to the official `2.2.1` GitHub release tarball, with its integrity
+recorded in `package-lock.json`. Installation requires access to GitHub release
+assets rather than npm registry metadata for this dependency. To upgrade it,
+select a versioned asset from the upstream release and regenerate the lockfile;
+do not use a local tarball path or a moving release URL.
+The automated dependency updater recognizes this pin for version comparisons;
+it still requires npm publication verification before proposing a newer registry
+version. It does not silently fall back to another source.
 
 For local development before publish:
 

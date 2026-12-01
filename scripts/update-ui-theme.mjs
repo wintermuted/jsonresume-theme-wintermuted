@@ -26,6 +26,17 @@ export function compareVersions(left, right) {
   return 0;
 }
 
+export function dependencyVersion(specifier) {
+  const asset = /^https:\/\/github\.com\/wintermuted\/wintermuted-ui\/releases\/download\/ui-theme%40([^/]+)\/wintermuted-ui-theme-([^/]+)\.tgz$/.exec(specifier);
+  if (asset) {
+    assert.equal(asset[0], specifier, 'Release asset URL must match exactly.');
+    assert.equal(asset[1], asset[2], 'Release tag and asset version must match.');
+  }
+  const version = asset ? asset[1] : specifier;
+  parseVersion(version);
+  return version;
+}
+
 export function validateDispatch(event) {
   if (event.action !== 'ui-theme-release') throw new Error('Unexpected dispatch action.');
   const { version, release_tag: releaseTag } = event.client_payload ?? {};
@@ -96,10 +107,10 @@ export async function updateTheme({
   const { data: repository } = await github.rest.repos.get(repo);
   const base = repository.default_branch;
   const before = readPackages(directory);
-  const current = before.manifest.dependencies?.[packageName];
-  parseVersion(current);
+  const currentPin = before.manifest.dependencies?.[packageName];
+  const current = dependencyVersion(currentPin);
   assert.equal(before.lock.lockfileVersion, 3, 'Expected lockfile version 3.');
-  assert.equal(before.lock.packages[''].dependencies[packageName], current, 'Existing lock root is out of sync.');
+  assert.equal(before.lock.packages[''].dependencies[packageName], currentPin, 'Existing lock root is out of sync.');
   assert.equal(before.lock.packages[packagePath].version, current, 'Existing locked version is out of sync.');
 
   const report = async (message) => {
