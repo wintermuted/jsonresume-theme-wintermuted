@@ -1,0 +1,14 @@
+<div class="wm-gallery project-gallery">
+  {{#each images}}
+  <figure class="wm-gallery-item wm-gallery-item-figure project-screenshot">
+    <img src="{{assetSrc src}}" alt="{{ alt }}" loading="lazy" />
+    {{#if caption}}<figcaption>{{ caption }}</figcaption>{{/if}}
+  </figure>
+  {{/each}}
+  {{#each diagrams}}
+  <figure class="wm-gallery-item wm-gallery-item-figure wm-gallery-item-diagram project-diagram">
+    <pre class="wm-mermaid mermaid">{{ definition }}</pre>
+    {{#if title}}<figcaption>{{ title }}</figcaption>{{/if}}
+  </figure>
+  {{/each}}
+</div>
