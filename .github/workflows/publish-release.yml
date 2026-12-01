@@ -25,6 +25,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          # A queued push or rerun must release current main, never stale event source.
+          ref: main
           fetch-depth: 0
 
       - name: Setup Node.js
@@ -43,83 +45,46 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Compute next patch version
+      - name: Test release and theme behavior
+        run: npm test
+
+      - name: Reserve release version and source
         id: version
         run: |
-          LATEST=$(git tag --list 'v*' --sort=-version:refname | head -n 1)
-          NEXT=$(node scripts/next-release-version.mjs "$LATEST")
-          echo "tag=$NEXT" >> "$GITHUB_OUTPUT"
-          echo "Next release: $NEXT"
-
-      - name: Update package version files
-        id: version_files
-        run: |
-          VERSION="${{ steps.version.outputs.tag }}"
-          TARGET_VERSION="${VERSION#v}"
-          CURRENT_VERSION=$(node -p "require('./package.json').version")
-          LOCK_VERSION=""
-          echo "committed=false" >> "$GITHUB_OUTPUT"
-
-          if [ -f package-lock.json ]; then
-            LOCK_VERSION=$(node -p "require('./package-lock.json').version")
-          fi
-
-          if [ "$CURRENT_VERSION" = "$TARGET_VERSION" ] && { [ -z "$LOCK_VERSION" ] || [ "$LOCK_VERSION" = "$TARGET_VERSION" ]; }; then
-            echo "package.json (and package-lock.json, if present) is already at $CURRENT_VERSION; skipping version bump."
-            exit 0
-          fi
-
-          npm version "$TARGET_VERSION" --no-git-tag-version --allow-same-version
-
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add package.json
-          if [ -f package-lock.json ]; then
-            git add package-lock.json
-          fi
+          node scripts/prepare-release.mjs >> "$GITHUB_OUTPUT"
 
-          if git diff --cached --quiet; then
-            echo "No version changes to commit."
-            exit 0
-          fi
-
-          git commit -m "chore: bump version to ${VERSION#v} [skip ci]"
-          echo "committed=true" >> "$GITHUB_OUTPUT"
-
-      - name: Check package publication
+      - name: Pack exact release artifact and check publication
         id: preflight
         run: |
-          npm pack --dry-run --json --ignore-scripts > "$RUNNER_TEMP/release-pack.json"
+          npm pack --json --ignore-scripts --pack-destination "$RUNNER_TEMP" > "$RUNNER_TEMP/release-pack.json"
           node scripts/check-release-publication.mjs "$RUNNER_TEMP/release-pack.json" >> "$GITHUB_OUTPUT"
+          node --input-type=module -e "import fs from 'node:fs'; import path from 'node:path'; const [pack] = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/release-pack.json')); fs.appendFileSync(process.env.GITHUB_OUTPUT, 'tarball=' + path.join(process.env.RUNNER_TEMP, pack.filename) + '\n');"
 
       - name: Publish to npm
         if: steps.preflight.outputs.publish == 'true'
         env:
           NODE_AUTH_TOKEN: ""
-        run: npm publish --access public --provenance
+          RELEASE_TARBALL: ${{ steps.preflight.outputs.tarball }}
+        run: npm publish "$RELEASE_TARBALL" --ignore-scripts --access public --provenance --registry=https://registry.npmjs.org
 
-      - name: Verify published package before release markers
+      - name: Verify published package before GitHub release
         run: node scripts/check-release-publication.mjs "$RUNNER_TEMP/release-pack.json" --require-published
-
-      - name: Push version commit to main
-        if: steps.version_files.outputs.committed == 'true'
-        run: git push origin main
-
-      - name: Create and push tag
-        run: |
-          git tag "${{ steps.version.outputs.tag }}"
-          git push origin "${{ steps.version.outputs.tag }}"
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          TAG="${{ steps.version.outputs.tag }}"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "Release $TAG already exists; skipping."
+          gh release list --limit 1000 --json tagName,isDraft,isPrerelease > "$RUNNER_TEMP/releases.json"
+          if jq -e --arg tag "$TAG" 'any(.[]; .tagName == $tag)' "$RUNNER_TEMP/releases.json" > /dev/null; then
+            echo "Verified release $TAG already exists; skipping."
             exit 0
           fi
+          LATEST=$(node scripts/prepare-release.mjs --latest-for-release "$TAG" "$RUNNER_TEMP/releases.json")
           gh release create "$TAG" \
+            --verify-tag \
             --title "$TAG" \
             --generate-notes \
-            --latest
+            --latest="$LATEST"
