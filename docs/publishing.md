@@ -98,7 +98,7 @@ recovery, monotonic Latest selection and workflow step ordering.
 The [successful `0.1.4` run](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46520397230)
 published to the public npm registry and verified identical contents before
 creating its GitHub release. A local `npm view` reporting only `0.1.0` used
-`packagefeedproxy.microsoft.io`, not the authoritative registry. Check explicit
+a configured private registry mirror, not the authoritative registry. Check explicit
 public npm metadata before concluding GitHub releases were never published.
 
 The [`0.1.5` run](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/46712206696)
@@ -188,8 +188,8 @@ the showcase's mobile title/hamburger layout, which this renderer does not use.
 No template, React dependency, CSS entry-point migration, or visual baseline
 change was required for that update.
 
-Registry selection matters: the development machine's configured Microsoft
-package feed advertised 1.0.0, while explicit `registry.npmjs.org` lookups returned
+Registry selection matters: the development machine's configured registry
+mirror advertised 1.0.0, while explicit `registry.npmjs.org` lookups returned
 404 for 1.0.0 and the upstream GitHub release 2.0.2. GitHub releases and mirrored
 feed versions are not proof of public npm publication. The old pin retained the
 public npm tarball URL and verified SHA-512 integrity; registry upgrades must
