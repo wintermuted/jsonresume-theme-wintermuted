@@ -47,6 +47,26 @@ npm run preview:view
 This renders `examples/resume.sample.json`, ensures a local server is available,
 and opens `http://localhost:4175/examples/preview.html`.
 
+## Development
+
+Dependencies must install from the public npm registry. The project `.npmrc`
+sets `registry=https://registry.npmjs.org/`, and every `resolved` URL in
+`package-lock.json` must use HTTPS from `registry.npmjs.org`. The only exception
+is the pinned `@wintermuted/ui-theme` GitHub release asset.
+
+If your machine's default npm registry is a mirror, leave `.npmrc` unchanged and
+pass the mirror on the command line instead:
+
+```bash
+npm ci --registry=<mirror-url>
+```
+
+Commands that write the lockfile, such as `npm install <package>`, can still
+record the mirror's tarball URLs. Never commit lockfile changes that resolve from
+anywhere else; rewrite such URLs to `https://registry.npmjs.org/<name>/-/<file>.tgz`
+and keep their `integrity` values. The **CI Build / lockfile-registry** job runs
+`lockfile-lint` and fails if any `resolved` URL is not allowed.
+
 ## Documentation
 
 - [Development and browser testing](docs/development.md): preview scripts, isolated packed-consumer CI, regression coverage, and baseline review.

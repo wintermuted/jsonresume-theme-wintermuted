@@ -32,7 +32,9 @@ integrity recorded in `package-lock.json`. Installation requires access to GitHu
 release assets rather than npm registry metadata for this dependency.
 
 To upgrade it, select a versioned asset from the upstream release and regenerate
-the lockfile; do not use a local tarball path or a moving release URL. The
+the lockfile; do not use a local tarball path or a moving release URL. CI's
+lockfile check allows only this exact asset URL outside `registry.npmjs.org`, so
+update `--allowed-urls` in `.github/workflows/ci-build.yml` in the same change. The
 automated dependency updater recognizes this pin for version comparisons; it
 still requires npm publication verification before proposing a newer registry
 version. It does not silently fall back to another source. See

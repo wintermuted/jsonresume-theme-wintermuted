@@ -16,6 +16,30 @@ permissions:
   contents: read
 
 jobs:
+  lockfile-registry:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Require HTTPS public-registry sources in package-lock.json
+        # lockfile-lint passes silently when --path matches no file.
+        run: |
+          test -f package-lock.json
+          npx --yes lockfile-lint@5.1.1 \
+            --path package-lock.json \
+            --type npm \
+            --validate-https \
+            --allowed-hosts registry.npmjs.org \
+            --allowed-urls https://github.com/wintermuted/wintermuted-ui/releases/download/ui-theme%402.3.0/wintermuted-ui-theme-2.3.0.tgz \
+            --empty-hostname false
+
   validate-package:
     runs-on: ubuntu-latest
 
