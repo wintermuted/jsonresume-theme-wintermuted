@@ -223,6 +223,15 @@ no gutter and light label text. Capture and strict comparison each passed
 32 cases with eight intentional exclusions, and all four failure probes passed.
 Only those reviewed Linux PNGs were copied; comparison settings were unchanged.
 
+Twelve baselines were then reviewed from
+[CI capture 50707992171](https://github.com/wintermuted/jsonresume-theme-wintermuted/actions/runs/50707992171)
+for the accessibility fixes, on the same pinned renderer. The light desktop and
+mobile captures changed only by the darker muted text colour. On mobile in both
+themes the header now scrolls away instead of sticking, which repositions the
+full-page and expanded-experience captures. Desktop dark detailed changed by a
+few anti-aliased pixels on tag pill edges. The other three desktop dark captures
+and the print capture are unchanged.
+
 ## Accessibility gate
 
 The theme follows the wintermuted accessibility standard (WCAG 2.2 Level AA).
