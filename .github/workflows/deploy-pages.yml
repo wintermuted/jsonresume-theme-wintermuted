@@ -36,14 +36,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build preview HTML
-        run: npm run preview:render
-
       - name: Build Pages artifact
-        run: |
-          mkdir -p _site
-          cp examples/preview.html _site/index.html
-          touch _site/.nojekyll
+        # Writes every page listed in scripts/preview-pages.mjs, the same list
+        # the axe scans in CI visit.
+        run: npm run preview:site
 
       - name: Create PR deployment record
         if: github.event_name == 'pull_request'

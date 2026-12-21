@@ -79,10 +79,17 @@ jobs:
 
       - name: Capture explicitly requested baseline candidates
         if: github.event_name == 'workflow_dispatch' && inputs.capture_baselines
-        run: npm run test:browser -- --update-snapshots=all
+        run: npm run test:browser -- --update-snapshots=all resume.spec
 
       - name: Compare browser behavior and screenshots (never update)
-        run: npm run test:browser -- --update-snapshots=none
+        run: npm run test:browser -- --update-snapshots=none resume.spec
+
+      - name: Scan every published page with axe (WCAG 2.2 AA, any violation fails)
+        if: ${{ !cancelled() }}
+        # Separate output folders keep the screenshot step's evidence in the artifact.
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/accessibility
+        run: npm run test:a11y -- --output=test-results/accessibility
 
       - name: Prove visual, disclosure, print and missing-baseline failures
         run: npm run test:browser:probes

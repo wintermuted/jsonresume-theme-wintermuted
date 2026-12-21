@@ -38,7 +38,9 @@
     "test:package": "node scripts/packed-consumer.mjs",
     "test:browser": "playwright test",
     "test:browser:probes": "node scripts/browser/failure-probes.mjs",
+    "test:a11y": "playwright test accessibility.spec",
     "preview:render": "node ./scripts/preview-render.mjs",
+    "preview:site": "node ./scripts/build-pages-site.mjs",
     "preview:serve": "python3 -m http.server 4175",
     "preview:open": "open http://localhost:4175/examples/preview.html",
     "preview:view": "node ./scripts/preview-view.mjs",
@@ -46,6 +48,7 @@
     "lockfile:check": "node scripts/lockfile-registry.mjs --check"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
     "@playwright/test": "1.58.2"
   },
   "dependencies": {

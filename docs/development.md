@@ -24,6 +24,7 @@ The individual steps are also available:
 | `npm run preview:render` | Render the sample using the local `index.js` renderer. |
 | `npm run preview:serve` | Serve the repository at `http://localhost:4175/`. |
 | `npm run preview:open` | Open `http://localhost:4175/examples/preview.html`. |
+| `npm run preview:site` | Build the published preview site (the `_site/` folder that GitHub Pages deploys) from the page list in `scripts/preview-pages.mjs`. |
 
 Rerun `preview:render` after changing templates, helpers, or CSS.
 
@@ -145,11 +146,13 @@ checks the consumer controller, not the real Mermaid renderer. Other external
 requests and browser script errors fail.
 
 This does **not** verify CDN availability, real Mermaid, remote project assets,
-Firefox/WebKit, physical phones, accessibility compliance, Game of Life, or
-animation timing. Decorative randomness is seeded without removing its DOM.
+Firefox/WebKit, physical phones, Game of Life, or animation timing. Automated
+accessibility checks are separate; see [Accessibility gate](#accessibility-gate).
+Decorative randomness is seeded without removing its DOM.
 Reduced motion is requested, and Playwright finishes CSS animations/transitions
 during screenshots; real scroll listeners and smooth navigation still execute.
-There are no broad element masks or visibility fixes. Full-page captures include
+Because reduced motion is requested, the Game of Life button is not offered in
+these captures. There are no broad element masks or visibility fixes. Full-page captures include
 the real fixed viewport-sized tile background: the change of background below
 the initial viewport is existing behavior. The print baseline also preserves
 existing dark shared accent tags rather than changing production CSS to make
@@ -219,3 +222,55 @@ and resulting vertical reflow were intentional; print retained hidden markers,
 no gutter and light label text. Capture and strict comparison each passed
 32 cases with eight intentional exclusions, and all four failure probes passed.
 Only those reviewed Linux PNGs were copied; comparison settings were unchanged.
+
+## Accessibility gate
+
+The theme follows the wintermuted accessibility standard (WCAG 2.2 Level AA).
+**CI Build / browser-compatibility** runs `npm run test:a11y` after the
+screenshot gate, in the same pinned Playwright image, and any axe violation
+fails the job. The scan runs even if the screenshot gate failed, so both reports
+reach the `browser-results` artifact (the accessibility report is under
+`playwright-report/accessibility`).
+
+`scripts/browser/accessibility.spec.mjs` uses `@axe-core/playwright` with the
+tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, and also enables
+axe's experimental Label in Name rule. It has no JSX or Storybook layer: the
+standard's static lint and component checks don't apply to Handlebars templates,
+so `.oxlintrc.a11y.json` isn't used here.
+
+**The page list.** `scripts/preview-pages.mjs` lists every page the preview site
+publishes (title, source résumé JSON, published path and local preview path).
+`npm run preview:site` builds `_site/` from it for `deploy-pages.yml`, the
+browser test server serves the same list under `/published/`, and the axe spec
+scans each entry. To publish another page, add it there: it is then built,
+published and scanned together, and `scripts/preview-pages.test.mjs` fails if
+the workflow stops using the list.
+
+**Modes and states.** Each page runs in the four Playwright projects (desktop
+and 390px mobile, each in light and dark themes) and in these states: summary
+view; every disclosure expanded; detailed view; focused layout with the
+navigation on the right; scrolled to the end with the Game of Life running; and
+reduced motion requested. A separate fixture (`/?viewer`) adds project
+screenshots and diagrams, with the preview dialog open on an image and on a
+diagram. Further tests check the skip link, that no focused control is covered
+by the sticky header, and that the game is not offered under reduced motion.
+
+**Failures.** A violation lists the rule, its WCAG criteria and every failing
+element. axe results that need a person (`incomplete`, mostly contrast over the
+tiled background) are attached to the test as `axe-incomplete` annotations
+rather than treated as passes.
+
+**Exclusions.** The `exclusions` list in the spec has one entry: the Label in Name
+rule on `.project-diagram`, tracked in
+[#29](https://github.com/wintermuted/jsonresume-theme-wintermuted/issues/29).
+If another barrier can't be fixed here, such as one inherited from
+`@wintermuted/ui-theme`, add the narrowest possible entry (one rule on one
+selector) with a comment giving the reason and a link to an open issue labeled
+`accessibility`; never skip a page or disable a rule globally. Excluded results
+are attached to the test as `axe-excluded` annotations. `style.css` also carries
+one workaround for the shared muted-text colour, described in the README's
+Accessibility section.
+
+**Not covered.** The scans don't test print/PDF output, a screen reader, the real
+Mermaid renderer (a stub is used, as in the browser gate), or flashing in the
+Game of Life. Run the manual checklist in the standard before a release.

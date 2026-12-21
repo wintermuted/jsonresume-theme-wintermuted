@@ -15,8 +15,8 @@
     <style>{{{css}}}</style>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <div class="tile-bg" aria-hidden="true"></div>
-    <button class="gol-btn" id="gol-btn" type="button">Play the game?</button>
 
     <div class="header-sentinel" aria-hidden="true"></div>
     {{#resume.basics}}
@@ -28,18 +28,18 @@
         </div>
         <div class="controls">
           <button class="wm-btn-pill print-btn" aria-label="Print resume" type="button" onclick="window.print()">&#9113; Print</button>
-          <button class="wm-btn-pill view-toggle" aria-label="Toggle view" type="button">
-            <span class="control-icon" aria-hidden="true">&#9776;</span>
-            <span class="control-label">Summary</span>
+          <button class="wm-btn-pill view-toggle" aria-label="Switch to detailed view" type="button">
+            <span class="control-icon" aria-hidden="true">&#9638;</span>
+            <span class="control-label">Detailed</span>
           </button>
-          <button class="wm-btn-pill nav-pos-toggle" aria-label="Toggle nav position" type="button">Nav &#8594;</button>
-          <button class="wm-btn-pill layout-mode-toggle" aria-label="Toggle layout width" type="button">
-            <span class="control-icon" aria-hidden="true">&#x26F6;</span>
-            <span class="control-label">Full Width</span>
+          <button class="wm-btn-pill nav-pos-toggle" aria-label="Move navigation to the right" type="button">Nav &#8594;</button>
+          <button class="wm-btn-pill layout-mode-toggle" aria-label="Switch to focused layout" type="button">
+            <span class="control-icon" aria-hidden="true">&#9636;</span>
+            <span class="control-label">Focused</span>
           </button>
-          <button class="wm-btn-pill theme-toggle" aria-label="Toggle dark mode" type="button">
-            <span class="icon-moon">&#9790;</span>
-            <span class="icon-sun">&#9788;</span>
+          <button class="wm-btn-pill theme-toggle" aria-label="Toggle dark mode" aria-pressed="false" type="button">
+            <span class="icon-moon" aria-hidden="true">&#9790;</span>
+            <span class="icon-sun" aria-hidden="true">&#9788;</span>
           </button>
         </div>
       </div>
@@ -58,7 +58,7 @@
     <div class="layout">
       <nav class="side-nav" id="side-nav" aria-label="Section navigation"></nav>
 
-      <main>
+      <main id="main-content" tabindex="-1">
         {{> summary}}
         {{> work}}
         {{> projects}}
@@ -83,9 +83,15 @@
     </section>
     {{/resume.basics}}
 
+    <button class="gol-btn" id="gol-btn" type="button">Play the game?</button>
+
     <script>
       (function () {
         var html = document.documentElement;
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        function scrollBehavior() {
+          return reduceMotion.matches ? 'auto' : 'smooth';
+        }
 
         /* --- Dark / Light theme --- */
         var themeBtn = document.querySelector('.theme-toggle');
@@ -95,10 +101,15 @@
         } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
           html.setAttribute('data-theme', 'dark');
         }
+        function updateThemePressed() {
+          themeBtn.setAttribute('aria-pressed', String(html.getAttribute('data-theme') === 'dark'));
+        }
+        updateThemePressed();
         themeBtn.addEventListener('click', function () {
           var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
           html.setAttribute('data-theme', next);
           localStorage.setItem('theme', next);
+          updateThemePressed();
           if (typeof window.refreshMermaidTheme === 'function') {
             window.refreshMermaidTheme();
           } else {
@@ -120,6 +131,7 @@
             '</span><span class="control-label">' +
             nextLabel +
             '</span>';
+          viewBtn.setAttribute('aria-label', 'Switch to ' + nextLabel.toLowerCase() + ' view');
         }
         updateViewLabel();
         viewBtn.addEventListener('click', function () {
@@ -173,6 +185,7 @@
         function updateNavPosLabel() {
           var current = html.getAttribute('data-nav');
           navPosBtn.innerHTML = current === 'right' ? '&#8592; Nav' : 'Nav &#8594;';
+          navPosBtn.setAttribute('aria-label', current === 'right' ? 'Move navigation to the left' : 'Move navigation to the right');
           var list = document.querySelector('#side-nav > .wm-side-nav');
           if (list) list.classList.toggle('wm-side-nav-end', current === 'right');
         }
@@ -198,6 +211,7 @@
             '</span><span class="control-label">' +
             nextLabel +
             '</span>';
+          layoutModeBtn.setAttribute('aria-label', 'Switch to ' + nextLabel.toLowerCase() + ' layout');
         }
         updateLayoutModeLabel();
         layoutModeBtn.addEventListener('click', function () {
@@ -428,7 +442,7 @@
             sectionLinks[section.id] = a;
             a.addEventListener('click', function (e) {
               e.preventDefault();
-              section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              section.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
               history.replaceState(null, '', '#' + section.id);
 
               setActiveSection(section.id);
@@ -472,7 +486,7 @@
                     var target = document.getElementById(subItem.id);
                     if (!target) return;
 
-                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
                     history.replaceState(null, '', '#' + subItem.id);
 
                     setExpandedSection(section.id, true);
@@ -612,10 +626,13 @@
           var header = document.querySelector('.header');
           if (!header) return;
 
+          // The header only sticks on screens with room for it, so the offset
+          // other sticky parts and scroll targets use is zero when it doesn't.
           function syncStickyHeaderHeight() {
+            var sticky = getComputedStyle(header).position === 'sticky';
             document.documentElement.style.setProperty(
               '--sticky-header-h',
-              header.offsetHeight + 'px'
+              (sticky ? header.offsetHeight : 0) + 'px'
             );
           }
 
@@ -623,6 +640,22 @@
           window.addEventListener('orientationchange', syncStickyHeaderHeight);
 
           syncStickyHeaderHeight();
+
+          /* Keep a focused control clear of the sticky header and the sticky
+             section heading, so keyboard focus is never hidden (WCAG 2.4.11). */
+          document.addEventListener('focusin', function (event) {
+            var el = event.target;
+            if (!(el instanceof HTMLElement)) return;
+            if (header.contains(el) || el.closest('.side-nav, .lightbox-overlay, .gol-btn')) return;
+            var stuck = Math.max(header.getBoundingClientRect().bottom, 0);
+            var heading = document.querySelector('main h2');
+            var inHeading = !!el.closest('h2');
+            var limit = stuck + (inHeading || !heading ? 0 : heading.offsetHeight);
+            var top = el.getBoundingClientRect().top;
+            if (top < limit) {
+              window.scrollBy({ top: top - limit - 8, behavior: 'instant' });
+            }
+          });
         })();
 
         /* --- Heading Anchor Links --- */
@@ -636,7 +669,7 @@
             a.addEventListener('click', function (e) {
               e.preventDefault();
               history.replaceState(null, '', '#' + id);
-              scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              scrollTarget.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
             });
             heading.classList.add('wm-heading');
             heading.insertBefore(a, heading.firstChild);
@@ -859,7 +892,12 @@
           }
         }
 
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
         function startGame() {
+          // The game is non-essential motion, so it doesn't start when the
+          // reader has asked their system to reduce motion.
+          if (reduceMotion.matches) return;
           gameRunning = true;
           document.body.classList.add('game-active');
           container.classList.add('game-active');
@@ -898,6 +936,9 @@
 
         var golBtn = document.getElementById('gol-btn');
         if (golBtn) {
+          reduceMotion.addEventListener('change', function () {
+            if (reduceMotion.matches && gameRunning) stopGame();
+          });
           golBtn.addEventListener('click', function () {
             if (gameRunning) {
               stopGame();
@@ -1045,9 +1086,13 @@
           el.setAttribute('role', 'button');
           var thumbnail = el.querySelector('img');
           var figcaption = el.querySelector('figcaption');
-          var label = (thumbnail ? thumbnail.alt.trim() : '') ||
-            (figcaption ? figcaption.textContent.trim() : '') ||
-            (thumbnail ? 'image' : 'diagram');
+          var alt = thumbnail ? thumbnail.alt.trim() : '';
+          var visibleCaption = figcaption ? figcaption.textContent.trim() : '';
+          var label = alt || visibleCaption || (thumbnail ? 'image' : 'diagram');
+          // The name must contain the visible caption too (WCAG 2.5.3 Label in Name).
+          if (alt && visibleCaption && alt.toLowerCase().indexOf(visibleCaption.toLowerCase()) === -1) {
+            label += ': ' + visibleCaption;
+          }
           el.setAttribute('aria-label', 'Preview ' + label);
           el.addEventListener('click', function () {
             openLightbox(i);

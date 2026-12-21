@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
 
+// The toggles are named for the action they take, and each name contains the
+// text shown on the button (WCAG 2.5.3 Label in Name).
+const viewToggle = page => page.getByRole('button', { name: /^Switch to (summary|detailed) view$/ });
+const layoutToggle = page => page.getByRole('button', { name: /^Switch to (focused|full width) layout$/ });
+const navPositionToggle = page => page.getByRole('button', { name: /^Move navigation to the (left|right)$/ });
+
 test.beforeEach(async ({ page }) => {
   const errors = [];
   const unexpectedRequests = [];
@@ -98,7 +104,7 @@ test('summary, disclosures and detailed-view reset', async ({ page }, testInfo) 
   await expect(button).not.toHaveClass(/expanded/);
   await expect(detail).toBeHidden();
   await button.click();
-  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  await viewToggle(page).click();
   await expect(root).toHaveAttribute('data-view', 'detailed');
   await expect(button).toBeHidden();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -113,7 +119,7 @@ test('summary, disclosures and detailed-view reset', async ({ page }, testInfo) 
   await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth === 480)).toBe(true);
   await noOverflow(page);
   await expect(page).toHaveScreenshot('detailed.png', { fullPage: true });
-  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  await viewToggle(page).click();
   await expect(root).toHaveAttribute('data-view', 'summary');
   await expect(detail).toBeHidden();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -140,11 +146,11 @@ test('desktop navigation and focused/right layout', async ({ page }, testInfo) =
   await expect.poll(() => page.locator('#company-northwind-labs').evaluate(el => el.getBoundingClientRect().top))
     .toBeLessThan(300);
   await top(page);
-  await page.getByRole('button', { name: 'Toggle layout width' }).click();
+  await layoutToggle(page).click();
   await expect(page.locator('html')).toHaveAttribute('data-layout-mode', 'focused');
   expect((await page.locator('body').boundingBox()).width).toBe(980);
   await expect(page).toHaveScreenshot('focused.png', { fullPage: true });
-  await page.getByRole('button', { name: 'Toggle nav position' }).click();
+  await navPositionToggle(page).click();
   await expect(page.locator('html')).toHaveAttribute('data-nav', 'right');
   const navBox = await nav.boundingBox();
   const mainBox = await page.locator('main').boundingBox();
@@ -158,7 +164,7 @@ test('desktop navigation and focused/right layout', async ({ page }, testInfo) =
 
 test('shared lists, separators and media retain resume styling and lightbox behavior', async ({ page }, testInfo) => {
   const dark = testInfo.project.name.endsWith('-dark');
-  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  await viewToggle(page).click();
   const list = page.locator('#experience .highlights').first();
   await expect(list).toHaveClass(/wm-list/);
   await expect(list).toHaveCSS('color', dark ? 'rgb(184, 184, 184)' : 'rgb(53, 53, 53)');
@@ -240,7 +246,7 @@ test('nested navigation consumes expansion, current location and end alignment c
   await expect(company).toBeHidden();
   await expect(nav.locator('[aria-current]')).toHaveCount(1);
   await top(page);
-  await page.getByRole('button', { name: 'Toggle nav position' }).click();
+  await navPositionToggle(page).click();
   await expect(list).toHaveClass(/wm-side-nav-end/);
   await expect(company).toHaveCSS('text-align', 'end');
   await expect(company).toHaveCSS('border-left-width', '0px');
@@ -250,7 +256,7 @@ test('nested navigation consumes expansion, current location and end alignment c
 
 test('shared viewer contains image and SVG media and retains modal keyboard behavior', async ({ page }, testInfo) => {
   await page.goto('/?viewer');
-  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  await viewToggle(page).click();
   await noOverflow(page);
   const figure = page.locator('.project-screenshot').first();
   await figure.scrollIntoViewIfNeeded();
@@ -354,7 +360,7 @@ test('shared viewer contains image and SVG media and retains modal keyboard beha
 
 test('viewer skips failed diagrams in either direction and labels screenshots from captions', async ({ page }) => {
   await page.goto('/?viewer-feedback');
-  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  await viewToggle(page).click();
   const first = page.getByRole('button', { name: 'Preview Empty-alt screenshot caption', exact: true });
   const second = page.getByRole('button', { name: 'Preview Missing-alt screenshot caption', exact: true });
   await expect(first).toHaveCount(1);
@@ -402,7 +408,7 @@ test('viewer skips failed diagrams in either direction and labels screenshots fr
 
 test('shared heading permalinks retain real targets, keyboard focus, sticky placement and URL history', async ({ page }) => {
   // Expanded content leaves room for a pinned heading below the tall mobile header.
-  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  await viewToggle(page).click();
   const anchors = page.locator('.wm-heading > a.wm-heading-anchor');
   expect(await anchors.count()).toBeGreaterThan(10);
   const contract = await anchors.evaluateAll(links => links.map(link => {
@@ -462,7 +468,7 @@ test('shared heading permalinks retain real targets, keyboard focus, sticky plac
 
 test('shared editorial labels wrap at narrow widths and keep mixed-case metadata and light print', async ({ page }, testInfo) => {
   const dark = testInfo.project.name.endsWith('-dark');
-  await page.getByRole('button', { name: 'Toggle view', exact: true }).click();
+  await viewToggle(page).click();
   const labels = page.locator('.wm-editorial-label');
   expect(await labels.count()).toBe(4);
   for (const label of await labels.all()) {

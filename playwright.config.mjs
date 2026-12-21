@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './scripts/browser',
-  testMatch: 'resume.spec.mjs',
+  testMatch: ['resume.spec.mjs', 'accessibility.spec.mjs'],
   outputDir: 'test-results',
   snapshotPathTemplate: process.env.BROWSER_PROBE === 'missing'
     ? '{testDir}/missing-probe-baselines/{projectName}/{arg}{ext}'

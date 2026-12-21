@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import { render } from '../../index.js';
+import { previewPages, renderPreviewPage } from '../preview-pages.mjs';
 
 // Keep the public sample; add only content needed to exercise tags and media.
 const resume = JSON.parse(fs.readFileSync(new URL('../../examples/resume.sample.json', import.meta.url), 'utf8'));
@@ -42,8 +43,19 @@ feedbackResume.projects[0].diagrams.push(
   { definition: 'graph TD; A-->B;', title: 'Final valid diagram' }
 );
 const feedbackHtml = render(feedbackResume);
+// The pages the preview site publishes, served as published at /published/<file>.
+const publishedPages = new Map(previewPages.map(page => [page.site, renderPreviewPage(page)]));
 http.createServer((request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1:4176');
+  if (url.pathname.startsWith('/published/')) {
+    const html = publishedPages.get(url.pathname.slice('/published/'.length) || 'index.html');
+    if (html === undefined) {
+      response.writeHead(404).end('Not found');
+      return;
+    }
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+    return;
+  }
   if (url.pathname !== '/') {
     response.writeHead(404).end('Not found');
     return;

@@ -43,9 +43,16 @@
   /* CV-specific tokens */
   --color-project-ref-underline: #555;
   --color-tag-bg: #1e1e1e;
-  --color-toggle-bg: #2a2a2a;
+  --color-toggle-bg: var(--wm-color-surface-muted, #181818);
   --color-toggle-hover: var(--wm-color-border-strong, #3a3a3a);
   --tile-bg: var(--wm-color-surface-solid, #1c1c1c);
+}
+
+/* Workaround for wintermuted/wintermuted-ui#160: the shared muted text color
+   (#6e6e6e) is 4.43:1 on the #efefef tiles behind the page, below the 4.5:1 that
+   WCAG 1.4.3 needs. Remove this block once the shared token meets 4.5:1. */
+:root:not([data-theme="dark"]) {
+  --wm-color-text-muted: #666666;
 }
 
 /* --- Tile Background --- */
@@ -108,19 +115,46 @@ body.game-active .side-nav {
   letter-spacing: 0.06em;
   color: var(--color-text-muted);
   line-height: 1;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.4s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.4s ease, visibility 0s linear 0.4s;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
 .gol-btn.visible {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  transition-delay: 0s;
 }
 
 .gol-btn:hover {
   background: var(--color-toggle-hover);
   color: var(--color-text);
+}
+
+/* --- Skip link --- */
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 200;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 100px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  transform: translateY(-300%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* The skip target takes focus only so the next Tab starts inside the content. */
+main:focus {
+  outline: none;
 }
 
 /* --- Reset & Base --- */
@@ -916,6 +950,10 @@ ul.role-projects-list li a.project-ref:hover {
     display: none !important;
   }
 
+  .skip-link {
+    display: none !important;
+  }
+
   .lightbox-overlay {
     display: none !important;
   }
@@ -1002,5 +1040,27 @@ ul.role-projects-list li a.project-ref:hover {
   .contact-links {
     flex-direction: column;
     gap: 0.35rem;
+  }
+}
+
+/* A sticky header this tall hides the page on a narrow or short screen, such as
+   a phone or a window at 400% zoom (WCAG 1.4.10 Reflow, 2.4.11). It scrolls
+   away with the page there instead. */
+@media (max-width: 600px), (max-height: 420px) {
+  .header {
+    position: static;
+  }
+}
+
+/* Non-essential motion: no fading tiles, and no Game of Life, which also stops
+   the button from taking a place in the tab order. */
+@media (prefers-reduced-motion: reduce) {
+  .tile-bg .tile,
+  .tile-bg.game-active .tile {
+    transition: none;
+  }
+
+  .gol-btn {
+    display: none;
   }
 }
