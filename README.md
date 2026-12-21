@@ -49,23 +49,26 @@ and opens `http://localhost:4175/examples/preview.html`.
 
 ## Development
 
-Dependencies must install from the public npm registry. The project `.npmrc`
-sets `registry=https://registry.npmjs.org/`, and every `resolved` URL in
-`package-lock.json` must use HTTPS from `registry.npmjs.org`. The only exception
-is the pinned `@wintermuted/ui-theme` GitHub release asset.
+Every registry tarball in `package-lock.json` must resolve from
+`https://registry.npmjs.org/`. The only other allowed source is
+`https://github.com/wintermuted/` release downloads, such as the pinned
+`@wintermuted/ui-theme` asset.
 
-If your machine's default npm registry is a mirror, leave `.npmrc` unchanged and
-pass the mirror on the command line instead:
+Installs through a private registry mirror can write the mirror's tarball URLs
+into the lockfile. After any `npm install` or dependency change, run:
 
 ```bash
-npm ci --registry=<mirror-url>
+npm run lockfile:normalize
 ```
 
-Commands that write the lockfile, such as `npm install <package>`, can still
-record the mirror's tarball URLs. Never commit lockfile changes that resolve from
-anywhere else; rewrite such URLs to `https://registry.npmjs.org/<name>/-/<file>.tgz`
-and keep their `integrity` values. The **CI Build / lockfile-registry** job runs
-`lockfile-lint` and fails if any `resolved` URL is not allowed.
+It rewrites registry tarball URLs to `registry.npmjs.org` and changes only
+`resolved` lines, so integrity values stay the same. Never commit a lockfile
+that resolves from anywhere else: **CI Build / lockfile-registry** runs
+`npm run lockfile:check` and fails if any `resolved` URL uses another source.
+
+`npm ci` needs no extra flags on a machine whose default registry is a mirror:
+npm's default `replace-registry-host=npmjs` fetches `registry.npmjs.org` URLs
+through the configured registry.
 
 ## Documentation
 

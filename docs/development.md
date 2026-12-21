@@ -6,7 +6,8 @@
 
 The bundled `examples/resume.sample.json` payload lets you preview theme changes
 without publishing or npm linking. Install dependencies with `npm install`
-(from the public registry; see [Development](../README.md#development)), then:
+(run `npm run lockfile:normalize` before committing any lockfile change; see
+[Development](../README.md#development)), then:
 
 ```bash
 npm run preview:view
