@@ -1,0 +1,5 @@
+# Check Markdown and YAML out with LF line endings on every platform. Other files,
+# such as resume.hbs, keep the line endings they were committed with.
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
