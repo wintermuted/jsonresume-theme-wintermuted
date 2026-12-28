@@ -8,3 +8,4 @@ The standard is kept in a private repository. In short: each ADR is a file `docs
 |---|---|---|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-release-to-npm-with-trusted-publishing-and-automatic-patch-versions.md) | Release to npm with trusted publishing and automatic patch versions | Accepted |
+| [0003](0003-redirect-github-pages-to-the-jnyeholt-dev-project-page.md) | Redirect GitHub Pages to the jnyeholt.dev project page | Accepted |
