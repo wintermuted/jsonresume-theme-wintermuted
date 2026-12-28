@@ -4,15 +4,19 @@
 
 ## GitHub Pages
 
-This repository publishes a live preview of the sample resume through GitHub Pages
-using Actions.
+The theme's public page is the
+[project page on www.jnyeholt.dev](https://www.jnyeholt.dev/projects/jsonresume-theme-wintermuted/).
+GitHub Pages serves only redirect pages, so every old
+`wintermuted.github.io/jsonresume-theme-wintermuted/` URL, including old PR
+previews, lands on that project page. See
+[ADR 0003](adr/0003-redirect-github-pages-to-the-jnyeholt-dev-project-page.md).
 
-- Pushes to `main` publish production content to the root Pages site.
-- Pull requests to `main` publish isolated previews under `previews/pr-<number>/`.
-- Closing a pull request removes its preview directory from `gh-pages`.
+- Pushes to `main` publish `.github/pages-redirect/` to Pages.
+- Every run renders the sample resume and uploads it as the `theme-preview`
+  workflow artifact. Pull requests get a comment linking to the run.
+- To view the preview locally, run `npm run preview:view`.
 
-The workflows are `.github/workflows/deploy-pages.yml` and
-`.github/workflows/cleanup-pr-preview.yml`.
+The workflow is `.github/workflows/deploy-pages.yml`.
 
 ## npm publishing
 
