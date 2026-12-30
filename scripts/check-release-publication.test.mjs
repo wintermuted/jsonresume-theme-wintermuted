@@ -34,10 +34,10 @@ test('post-publication verification waits for propagation and checks the exact c
     reportProgress: message => { progress.push(message); },
   }), false);
   assert.equal(requests, 3);
-  assert.deepEqual(waits, [10_000, 10_000]);
+  assert.deepEqual(waits, [20_000, 20_000]);
   assert.deepEqual(urls, Array(3).fill('https://registry.npmjs.org/jsonresume-theme-wintermuted/0.1.1'));
-  assert.match(progress[0], /attempt 1\/12.*retrying in 10 seconds/);
-  assert.match(progress[1], /attempt 2\/12.*retrying in 10 seconds/);
+  assert.match(progress[0], /attempt 1\/31.*retrying in 20 seconds/);
+  assert.match(progress[1], /attempt 2\/31.*retrying in 20 seconds/);
 });
 
 test('permanently absent publication exhausts bounded requests and waits', async t => {
@@ -55,14 +55,14 @@ test('permanently absent publication exhausts bounded requests and waits', async
     fetchMetadata: async () => { requests++; return { status: 404 }; },
     wait: async delay => { waits.push(delay); },
     reportProgress: message => { progress.push(message); },
-  }), /not visible on npm after 12 attempts; no GitHub release will be created/);
-  assert.equal(requests, 12);
-  assert.deepEqual(waits, Array(11).fill(10_000));
-  assert.deepEqual(timeouts, Array(12).fill(10_000));
+  }), /not visible on npm after 31 attempts; no GitHub release will be created/);
+  assert.equal(requests, 31);
+  assert.deepEqual(waits, Array(30).fill(20_000));
+  assert.deepEqual(timeouts, Array(31).fill(10_000));
   assert.equal(timeouts.reduce((sum, delay) => sum + delay, 0)
-    + waits.reduce((sum, delay) => sum + delay, 0), 230_000);
-  assert.equal(progress.length, 11);
-  assert.match(progress.at(-1), /attempt 11\/12/);
+    + waits.reduce((sum, delay) => sum + delay, 0), 910_000);
+  assert.equal(progress.length, 30);
+  assert.match(progress.at(-1), /attempt 30\/31/);
 });
 
 test('preflight absence returns immediately without waiting or progress output', async () => {
@@ -166,8 +166,8 @@ test('CLI emits GitHub outputs only for successful checks and exits nonzero on f
     assert.equal(result.stdout, '');
     assert.match(result.stderr, /lookup failed|not visible/);
     if (status === 404) {
-      assert.match(result.stderr, /attempt 11\/12/);
-      assert.match(result.stderr, /after 12 attempts; no GitHub release will be created/);
+      assert.match(result.stderr, /attempt 30\/31/);
+      assert.match(result.stderr, /after 31 attempts; no GitHub release will be created/);
     }
   }
 });
