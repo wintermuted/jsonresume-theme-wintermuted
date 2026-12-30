@@ -13,7 +13,8 @@ export async function checkPublication(pack, {
     || typeof integrity !== 'string' || !/^sha512-[A-Za-z0-9+/]{86}==$/.test(integrity)) {
     throw new Error('Packed release metadata must include name, version, and SHA-512 integrity.');
   }
-  const attempts = requirePublished ? 12 : 1;
+  // npm can take several minutes to process a successful publish: 30 waits of 20 seconds is 10 minutes.
+  const attempts = requirePublished ? 31 : 1;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     const response = await fetchMetadata(
       `https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(version)}`,
@@ -24,8 +25,8 @@ export async function checkPublication(pack, {
       if (attempt === attempts) {
         throw new Error(`${name}@${version} is not visible on npm after ${attempts} attempts; no GitHub release will be created.`);
       }
-      reportProgress(`${name}@${version} is not visible on npm (attempt ${attempt}/${attempts}); retrying in 10 seconds.`);
-      await wait(10_000);
+      reportProgress(`${name}@${version} is not visible on npm (attempt ${attempt}/${attempts}); retrying in 20 seconds.`);
+      await wait(20_000);
       continue;
     }
     if (!response.ok) throw new Error(`npm registry lookup failed: HTTP ${response.status}.`);

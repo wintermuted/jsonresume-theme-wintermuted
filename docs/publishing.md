@@ -63,12 +63,14 @@ fails closed on registry errors or malformed metadata; only 404 means a new
 package. Pre-publication exact-version lookup remains a single request
 (30-second timeout); only HTTP 404 permits publication.
 
-After publication (or a matching skip), HTTP 404 is retried up to 12 requests,
-10 seconds apart, with a 10-second timeout per request including the response
-body. The total request-and-wait budget is at most 230 seconds (3 minutes
-50 seconds), plus scheduling overhead. Retry progress goes to stderr; exhaustion
-fails without success output. HTTP errors other than 404, network errors/timeouts,
-invalid metadata, and integrity mismatches fail immediately, without retries.
+After publication (or a matching skip), HTTP 404 is retried up to 31 requests,
+20 seconds apart, with a 10-second timeout per request including the response
+body. npm can take several minutes to process a successful publish, so the waits
+add up to 10 minutes. The total request-and-wait budget is at most 910 seconds
+(15 minutes 10 seconds), plus scheduling overhead. Retry progress goes to stderr;
+exhaustion fails without success output. HTTP errors other than 404, network
+errors/timeouts, invalid metadata, and integrity mismatches fail immediately,
+without retries.
 An existing reserved version is skipped only when its SHA-512 integrity matches
 the local packed contents. Verification must succeed before the GitHub release
 is created. The reservation remains available for recovery if publication or
